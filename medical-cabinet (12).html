@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cabinet Médical</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f1117; --surface:#181c27; --surface2:#1f2435; --surface3:#252b3d;
+  --accent:#4e9af1; --accent2:#f1914e; --green:#4ecf87; --red:#f15e5e;
+  --yellow:#f1d44e; --purple:#a78bfa;
+  --text:#e8eaf0; --text-muted:#7a8099; --border:#2a3045;
+  --radius:14px;
+  --font-scale:1;
+}
+/* LIGHT THEME */
+body.theme-light {
+  --bg:#f0f4fa; --surface:#ffffff; --surface2:#f5f7fc; --surface3:#eaeff7;
+  --text:#1a2035; --text-muted:#6b7897; --border:#d0d8eb;
+}
+body.theme-light header { background: linear-gradient(135deg,#e8edf8,#f0f4fa); }
+body.theme-light .sidebar { background: #ffffff; }
+body.theme-light .kpi { background: #ffffff; }
+body.theme-light .pcard { background: #ffffff; }
+body.theme-light .obs-card { background: #ffffff; }
+body.theme-light .today-card { background: #ffffff; }
+body.theme-light .dash-card { background: #ffffff; }
+body.theme-light .nav-btn:hover { background: #f0f4fa; }
+
+/* FONT SCALING */
+body { font-size: calc(14px * var(--font-scale)); }
+
+/* SETTINGS PAGE */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.settings-card-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--surface2); }
+.settings-card-head h3 { font-family: 'Playfair Display', serif; font-size: 1rem; }
+.settings-card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.setting-label { font-size: .85rem; font-weight: 500; color: var(--text); }
+.setting-desc { font-size: .74rem; color: var(--text-muted); margin-top: 2px; }
+.seg-ctrl { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+.seg-btn { padding: 6px 13px; border: none; border-radius: 7px; background: transparent; color: var(--text-muted); font-family: 'Outfit', sans-serif; font-size: .8rem; font-weight: 500; cursor: pointer; transition: all .17s; white-space: nowrap; }
+.seg-btn.active { background: var(--accent); color: #fff; }
+.slider-wrap { display: flex; align-items: center; gap: 10px; flex: 1; }
+.slider-wrap input[type=range] { flex: 1; accent-color: var(--accent); }
+.slider-val { font-size: .82rem; color: var(--accent); font-weight: 600; min-width: 30px; text-align: center; }
+.toggle-sw { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+.toggle-sw input { opacity: 0; width: 0; height: 0; }
+.toggle-sw .slider-track { position: absolute; inset: 0; background: var(--surface3); border: 1.5px solid var(--border); border-radius: 99px; cursor: pointer; transition: all .2s; }
+.toggle-sw input:checked + .slider-track { background: var(--accent); border-color: var(--accent); }
+.toggle-sw .slider-track::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: transform .2s; }
+.toggle-sw input:checked + .slider-track::after { transform: translateX(20px); }
+
+/* NOTIFICATIONS BELL */
+#notifBell { position: relative; cursor: pointer; font-size: 1.15rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; transition: all .17s; }
+#notifBell:hover { border-color: var(--accent); }
+#notifBadge { position: absolute; top: -3px; right: -3px; background: var(--red); color: #fff; border-radius: 99px; font-size: .6rem; font-weight: 700; padding: 0 4px; min-width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; display: none; }
+.notif-panel { position: fixed; top: 56px; right: 14px; z-index: 300; width: 320px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 40px rgba(0,0,0,.4); overflow: hidden; display: none; animation: mi .18s ease; }
+.notif-panel.active { display: block; }
+.notif-head { padding: 12px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.notif-head h4 { font-family: 'Playfair Display', serif; font-size: .95rem; }
+.notif-empty { padding: 22px 16px; text-align: center; color: var(--text-muted); font-size: .82rem; }
+.notif-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid rgba(42,48,69,.4); cursor: pointer; transition: background .15s; }
+.notif-item:hover { background: var(--surface2); }
+.notif-item:last-child { border-bottom: none; }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); margin-top: 5px; flex-shrink: 0; }
+.notif-dot.urgent { background: var(--red); }
+.notif-dot.done { background: var(--green); }
+.notif-text { font-size: .82rem; color: var(--text); line-height: 1.45; }
+.notif-sub { font-size: .72rem; color: var(--text-muted); margin-top: 2px; }
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;}
+/* HEADER */
+header{background:linear-gradient(135deg,#1a2035,#0f1117);border-bottom:1px solid var(--border);padding:14px 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+/* LAYOUT */
+.app{display:flex;height:calc(100vh - 67px);}
+.sidebar{width:245px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:5px;height:100%;overflow-y:auto;position:sticky;top:67px;}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:10px 13px;border-radius:9px;background:transparent;border:none;color:var(--text-muted);font-family:'Outfit',sans-serif;font-size:.86rem;font-weight:500;cursor:pointer;width:100%;text-align:left;transition:all .17s;}
+.nav-btn:hover{background:var(--surface2);color:var(--text);}
+.nav-btn.active{background:rgba(78,154,241,.15);color:var(--accent);border-left:3px solid var(--accent);padding-left:10px;}
+.sidebar hr{border:none;border-top:1px solid var(--border);margin:5px 0;}
+.main{flex:1;padding:26px;overflow-y:auto;height:100%;}
+.logo{display:flex;align-items:center;gap:11px;}
+.logo-icon{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#2563c0);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.logo h1{font-family:'Playfair Display',serif;font-size:1.25rem;}
+.logo small{font-size:.72rem;color:var(--text-muted);display:block;margin-top:-1px;}
+#hDate{font-size:.8rem;color:var(--text-muted);}
+.page{display:none;}.page.active{display:block;}
+
+/* BUTTONS */
+.btn{padding:9px 16px;border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .17s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#2563c0);color:#fff;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(78,154,241,.35);}
+.btn-ghost{background:var(--surface);border:1.5px solid var(--border);color:var(--text-muted);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:rgba(241,94,94,.12);border:1.5px solid rgba(241,94,94,.25);color:var(--red);}
+.btn-danger:hover{background:rgba(241,94,94,.22);}
+.btn-sm{padding:5px 11px;font-size:.78rem;}
+.btn-teal{background:rgba(78,207,135,.15);border:1.5px solid rgba(78,207,135,.3);color:var(--green);}
+.btn-teal:hover{background:rgba(78,207,135,.25);}
+
+/* ── DASHBOARD ── */
+.dash-greeting{margin-bottom:22px;}
+.dash-greeting h2{font-family:'Playfair Display',serif;font-size:1.7rem;margin-bottom:3px;}
+.dash-greeting p{color:var(--text-muted);font-size:.85rem;}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:13px;margin-bottom:22px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s;}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.3);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi.blue::before{background:linear-gradient(90deg,var(--accent),#7bc0ff);}
+.kpi.orange::before{background:linear-gradient(90deg,var(--accent2),#f7c49e);}
+.kpi.green::before{background:linear-gradient(90deg,var(--green),#9ff5cb);}
+.kpi.purple::before{background:linear-gradient(90deg,var(--purple),#c4b5fd);}
+.kpi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.kpi-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.kpi.blue .kpi-icon{background:rgba(78,154,241,.15);}
+.kpi.orange .kpi-icon{background:rgba(241,145,78,.15);}
+.kpi.green .kpi-icon{background:rgba(78,207,135,.15);}
+.kpi.purple .kpi-icon{background:rgba(167,139,250,.15);}
+.kn{font-family:'Playfair Display',serif;font-size:2.2rem;line-height:1;margin-bottom:2px;}
+.kpi.blue .kn{color:var(--accent);}
+.kpi.orange .kn{color:var(--accent2);}
+.kpi.green .kn{color:var(--green);}
+.kpi.purple .kn{color:var(--purple);}
+.kl{font-size:.73rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;}
+.kpi-spark{height:28px;margin-top:10px;opacity:.7;}
+
+/* DASHBOARD GRID */
+.dash-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px;}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+
+/* CALENDAR CARD */
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.dash-card-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);}
+.dash-card-head h3{font-family:'Playfair Display',serif;font-size:1rem;}
+.dash-card-head .dch-right{display:flex;align-items:center;gap:8px;}
+.week-nav{display:flex;align-items:center;gap:8px;}
+.week-nav button{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);cursor:pointer;padding:4px 9px;font-size:.8rem;transition:all .17s;}
+.week-nav button:hover{border-color:var(--accent);color:var(--accent);}
+.week-nav span{font-size:.82rem;color:var(--text-muted);min-width:90px;text-align:center;}
+
+/* WEEK CALENDAR */
+.week-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:0;}
+.wday{border-right:1px solid var(--border);min-height:140px;padding:10px 8px;display:flex;flex-direction:column;gap:5px;transition:background .17s;}
+.wday:last-child{border-right:none;}
+.wday:hover{background:rgba(78,154,241,.03);}
+.wday.today{background:rgba(78,154,241,.06);}
+.wday.today .wday-label{color:var(--accent);font-weight:700;}
+.wday-header{text-align:center;margin-bottom:8px;}
+.wday-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);display:block;margin-bottom:2px;}
+.wday-num{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text);display:block;}
+.wday.today .wday-num{background:var(--accent);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:.9rem;}
+.slot{background:linear-gradient(135deg,rgba(78,154,241,.18),rgba(78,154,241,.08));border:1px solid rgba(78,154,241,.3);border-radius:6px;padding:4px 7px;cursor:pointer;transition:all .17s;}
+.slot:hover{background:rgba(78,154,241,.28);transform:translateX(1px);}
+.slot-name{font-size:.72rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.slot-ip{font-size:.66rem;color:var(--accent);}
+.wday-empty{font-size:.68rem;color:var(--surface3);text-align:center;margin-top:8px;}
+.wday-count{font-size:.66rem;color:var(--text-muted);text-align:center;margin-top:4px;}
+
+/* ACTIVITY CHART */
+.chart-wrap{padding:16px 18px;}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:80px;}
+.cbar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default;}
+.cbar{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--accent),rgba(78,154,241,.4));transition:height .5s cubic-bezier(.34,1.56,.64,1);min-height:2px;}
+.cbar:hover{background:linear-gradient(180deg,#7bc0ff,rgba(78,154,241,.6));}
+.cbar-lbl{font-size:.62rem;color:var(--text-muted);}
+.cbar-n{font-size:.66rem;color:var(--text-muted);}
+
+/* RIGHT COLUMN */
+.dash-right{display:flex;flex-direction:column;gap:16px;}
+
+/* TODAY CARD */
+.today-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.today-hero{padding:16px 18px;background:linear-gradient(135deg,rgba(78,154,241,.12),rgba(78,154,241,.04));border-bottom:1px solid var(--border);}
+.today-hero-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.today-hero h3{font-family:'Playfair Display',serif;font-size:1rem;}
+.today-big{font-family:'Playfair Display',serif;font-size:3.5rem;color:var(--accent);line-height:1;}
+.today-sub{font-size:.78rem;color:var(--text-muted);margin-top:2px;}
+.today-patients{padding:10px 0;}
+.tp-item{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;transition:background .17s;border-bottom:1px solid rgba(42,48,69,.5);}
+.tp-item:last-child{border-bottom:none;}
+.tp-item:hover{background:var(--surface2);}
+.tp-av{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#2563c0);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:.75rem;flex-shrink:0;}
+.tp-name{font-size:.84rem;font-weight:500;}
+.tp-ip{font-size:.7rem;color:var(--accent);}
+.tp-time{font-size:.7rem;color:var(--text-muted);margin-left:auto;}
+
+/* RECENT ACTIVITY */
+.activity-feed{padding:4px 0;}
+.af-item{display:flex;align-items:flex-start;gap:11px;padding:10px 16px;border-bottom:1px solid rgba(42,48,69,.5);}
+.af-item:last-child{border-bottom:none;}
+.af-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.af-dot.blue{background:var(--accent);}
+.af-dot.green{background:var(--green);}
+.af-dot.orange{background:var(--accent2);}
+.af-text{font-size:.82rem;color:var(--text);line-height:1.45;}
+.af-time{font-size:.7rem;color:var(--text-muted);margin-top:2px;}
+
+.section-label{font-size:.73rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:11px;font-weight:600;}
+
+/* PATIENTS GRID */
+.topbar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.sw{flex:1;min-width:180px;position:relative;}
+.sw input{width:100%;padding:10px 14px 10px 38px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;transition:border .2s;}
+.sw input::placeholder{color:var(--text-muted);}
+.sw input:focus{border-color:var(--accent);}
+.sw::before{content:'🔍';position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:.87rem;}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:13px;}
+.pcard{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:17px;cursor:pointer;transition:all .2s;}
+.pcard:hover{transform:translateY(-2px);background:var(--surface2);border-color:rgba(78,154,241,.4);}
+.pc-top{display:flex;align-items:center;gap:11px;margin-bottom:11px;}
+.avatar{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#2563c0);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1rem;flex-shrink:0;}
+.pc-name{font-size:.95rem;font-weight:600;}
+.pc-ip{font-size:.73rem;color:var(--accent);margin-top:1px;}
+.pc-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px;}
+.tag{padding:2px 7px;border-radius:5px;font-size:.71rem;background:var(--surface3);color:var(--text-muted);}
+.tag.alert{background:rgba(241,94,94,.12);color:#f18e8e;}
+.pc-footer{font-size:.73rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px;display:flex;justify-content:space-between;}
+.pc-actions{display:flex;gap:5px;justify-content:flex-end;margin-top:9px;}
+.empty{grid-column:1/-1;text-align:center;padding:55px 20px;color:var(--text-muted);}
+.empty .ei{font-size:2.4rem;margin-bottom:11px;opacity:.4;}
+
+/* DETAIL PAGE */
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:.84rem;cursor:pointer;margin-bottom:16px;transition:color .17s;border:none;background:none;font-family:'Outfit',sans-serif;}
+.back-btn:hover{color:var(--accent);}
+.detail-hdr{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
+.dh-left{display:flex;gap:14px;align-items:center;}
+.d-avatar{width:56px;height:56px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#2563c0);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1.3rem;color:#fff;flex-shrink:0;}
+.d-name{font-family:'Playfair Display',serif;font-size:1.35rem;margin-bottom:3px;}
+.d-meta{display:flex;gap:11px;flex-wrap:wrap;}
+.d-meta span{font-size:.78rem;color:var(--text-muted);}
+.d-meta strong{color:var(--accent);}
+.d-fields{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:17px 21px;margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:13px;}
+.fi .fil{font-size:.71rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:3px;}
+.fi .fiv{font-size:.9rem;font-weight:500;}
+.fi .fiv.al{color:#f18e8e;}
+
+/* TABS inside detail */
+.detail-tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:5px;}
+.dtab{flex:1;padding:9px 12px;border:none;border-radius:8px;background:transparent;color:var(--text-muted);font-family:'Outfit',sans-serif;font-size:.83rem;font-weight:500;cursor:pointer;transition:all .17s;text-align:center;}
+.dtab:hover{color:var(--text);}
+.dtab.active{background:var(--surface2);color:var(--accent);font-weight:600;}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+
+/* OBSERVATIONS / CONSULTATION CARDS */
+.obs-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;}
+.obs-hdr h3{font-family:'Playfair Display',serif;font-size:1.05rem;}
+.obs-list{display:flex;flex-direction:column;gap:14px;}
+.obs-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:box-shadow .2s;}
+.obs-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.25);}
+
+/* Consultation card header */
+.obs-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:var(--surface2);border-bottom:1px solid var(--border);cursor:pointer;}
+.obs-head:hover{background:var(--surface3);}
+.obs-badge{display:flex;align-items:center;gap:11px;}
+.obs-num{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#2563c0);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:.85rem;font-weight:700;flex-shrink:0;}
+.obs-d{font-weight:700;font-size:.88rem;color:var(--text);}
+.obs-t{font-size:.73rem;color:var(--text-muted);margin-top:1px;}
+.obs-head-pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.obs-pill{padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:600;}
+.obs-pill.motif{background:rgba(78,154,241,.15);color:var(--accent);}
+.obs-pill.diag{background:rgba(78,207,135,.15);color:var(--green);}
+.obs-chevron{color:var(--text-muted);font-size:.78rem;transition:transform .2s;margin-left:8px;}
+.obs-chevron.open{transform:rotate(180deg);}
+.obs-body{display:none;padding:0;}
+.obs-body.open{display:block;}
+
+/* Summary section inside card */
+.cons-summary{padding:14px 16px;border-bottom:1px solid var(--border);}
+.cons-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px;}
+.cs-item{background:var(--surface2);border-radius:9px;padding:10px 13px;border:1px solid var(--border);}
+.cs-label{font-size:.69rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:3px;font-weight:600;}
+.cs-value{font-size:.9rem;font-weight:500;color:var(--text);}
+.cs-value.highlight{color:var(--accent);}
+
+/* Constantes row */
+.vitals-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.vital-chip{display:flex;align-items:center;gap:6px;background:var(--surface3);border:1px solid var(--border);border-radius:8px;padding:6px 11px;}
+.vital-chip .vi{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
+.vital-chip .vv{font-size:.88rem;font-weight:600;color:var(--text);}
+.vital-chip .vu{font-size:.67rem;color:var(--text-muted);}
+
+/* Notes & files */
+.cons-notes{padding:14px 16px;}
+.obs-text{font-size:.88rem;line-height:1.72;white-space:pre-wrap;color:var(--text);}
+.obs-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.obs-thumb{width:80px;height:80px;object-fit:cover;border-radius:7px;border:2px solid var(--border);cursor:pointer;transition:border .17s;}
+.obs-thumb:hover{border-color:var(--accent);}
+.obs-docs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}
+.fchip{display:inline-flex;align-items:center;gap:5px;background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:.76rem;color:var(--text-muted);cursor:pointer;text-decoration:none;transition:all .17s;}
+.fchip:hover{border-color:var(--accent);color:var(--accent);}
+.obs-acts{display:flex;gap:6px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--border);background:rgba(15,17,23,.4);}
+
+/* ═══════════════════════════════════════════════
+   BILAN BIOLOGIQUE TABLE
+═══════════════════════════════════════════════ */
+.bio-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.bio-toolbar h3{font-family:'Playfair Display',serif;font-size:1.05rem;}
+.bio-toolbar-right{display:flex;gap:8px;align-items:center;}
+.bio-search{padding:7px 13px;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.8rem;outline:none;width:200px;transition:border .2s;}
+.bio-search:focus{border-color:var(--accent);}
+.bio-search::placeholder{color:var(--text-muted);}
+
+.bio-section{margin-bottom:6px;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.bio-section-head{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:var(--surface2);cursor:pointer;user-select:none;transition:background .17s;}
+.bio-section-head:hover{background:var(--surface3);}
+.bsh-left{display:flex;align-items:center;gap:10px;}
+.bsh-icon{font-size:1.1rem;}
+.bsh-title{font-weight:600;font-size:.88rem;}
+.bsh-filled{font-size:.73rem;color:var(--text-muted);margin-left:6px;}
+.bsh-chev{color:var(--text-muted);font-size:.76rem;transition:transform .2s;}
+.bsh-chev.open{transform:rotate(180deg);}
+.bio-section-body{display:none;padding:0;}
+.bio-section-body.open{display:block;}
+
+.bio-table{width:100%;border-collapse:collapse;}
+.bio-table th{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);padding:8px 14px;text-align:left;background:var(--surface);border-bottom:1px solid var(--border);}
+.bio-table th:last-child{text-align:center;width:110px;}
+.bio-table tr:not(:last-child) td{border-bottom:1px solid rgba(42,48,69,.6);}
+.bio-table td{padding:8px 14px;font-size:.84rem;vertical-align:middle;}
+.bio-table tr:hover td{background:rgba(78,154,241,.04);}
+.param-name{font-weight:500;color:var(--text);}
+.param-unit{font-size:.72rem;color:var(--text-muted);margin-top:1px;}
+.param-ref{font-size:.72rem;color:var(--text-muted);}
+.bio-input{width:100%;padding:5px 9px;background:var(--surface3);border:1.5px solid transparent;border-radius:6px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.84rem;outline:none;transition:all .18s;text-align:center;}
+.bio-input:focus{border-color:var(--accent);background:var(--surface2);}
+.bio-input.has-value{border-color:rgba(78,154,241,.35);color:var(--accent);}
+.bio-input.abnormal{border-color:rgba(241,94,94,.5);color:var(--red);}
+.bio-input::placeholder{color:var(--surface3);font-size:.75rem;}
+.bio-date-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(78,154,241,.1);border:1px solid rgba(78,154,241,.25);border-radius:6px;padding:3px 8px;font-size:.72rem;color:var(--accent);}
+.bio-note-cell{padding:4px 14px 10px;}
+.bio-note{width:100%;padding:5px 9px;background:var(--surface3);border:1.5px solid transparent;border-radius:6px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.8rem;outline:none;transition:all .18s;resize:none;height:34px;}
+.bio-note:focus{border-color:var(--accent);background:var(--surface2);height:60px;}
+.sub-group{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;padding:6px 14px 3px;background:rgba(42,48,69,.4);border-top:1px solid var(--border);}
+
+/* date selector for bio */
+.bio-date-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);}
+.bio-date-bar label{font-size:.75rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;}
+.bio-date-input{padding:5px 10px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.82rem;outline:none;}
+.bio-date-input:focus{border-color:var(--accent);}
+.bio-save-bar{display:flex;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--border);background:var(--surface);gap:9px;}
+
+/* MODALS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.overlay.active{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:17px;padding:26px;width:100%;max-width:490px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.6);animation:mi .2s ease;}
+.modal-lg{max-width:640px;}
+@keyframes mi{from{opacity:0;transform:translateY(13px) scale(.97)}to{opacity:1;transform:none}}
+.modal h2{font-family:'Playfair Display',serif;font-size:1.25rem;margin-bottom:19px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.fg{margin-bottom:13px;}
+.fg label{display:block;font-size:.73rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.fg input,.fg textarea{width:100%;padding:9px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;transition:border .2s;}
+.fg input:focus,.fg textarea:focus{border-color:var(--accent);}
+.fg textarea{resize:vertical;min-height:105px;}
+.mfooter{display:flex;gap:8px;justify-content:flex-end;margin-top:7px;border-top:1px solid var(--border);padding-top:15px;}
+.upload-area{border:2px dashed var(--border);border-radius:8px;padding:15px;text-align:center;color:var(--text-muted);font-size:.81rem;cursor:pointer;transition:all .2s;margin-top:3px;}
+.upload-area:hover{border-color:var(--accent);color:var(--accent);}
+.up-prev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.up-f{display:flex;align-items:center;gap:4px;background:var(--surface3);border-radius:5px;padding:3px 8px;font-size:.74rem;color:var(--text-muted);}
+.up-f button{background:none;border:none;color:var(--red);cursor:pointer;font-size:.82rem;padding:0;line-height:1;}
+#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:999;align-items:center;justify-content:center;}
+#lightbox.active{display:flex;}
+#lightbox img{max-width:90vw;max-height:90vh;border-radius:9px;}
+#lb-close{position:absolute;top:16px;right:20px;color:#fff;font-size:2rem;cursor:pointer;line-height:1;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+/* obs header standalone */
+.obs-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.obs-hdr h3{font-family:'Playfair Display',serif;font-size:1.05rem;}
+@keyframes mi{from{opacity:0;transform:translateY(13px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* AI suggestion rendered content */
+.ai-drug{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;margin-bottom:10px;}
+.ai-drug:last-child{margin-bottom:0;}
+.ai-drug-name{font-weight:700;font-size:.9rem;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.ai-drug-rows{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+@media(max-width:500px){.ai-drug-rows{grid-template-columns:1fr;}}
+.ai-drug-row{background:var(--surface3);border-radius:7px;padding:7px 10px;}
+.ai-drug-row-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:2px;font-weight:600;}
+.ai-drug-row-val{font-size:.82rem;color:var(--text);}
+.ai-drug-row.full{grid-column:1/-1;}
+.ai-drug-row.warn .ai-drug-row-val{color:#f18e8e;}
+.ai-drug-row.inter .ai-drug-row-val{color:var(--yellow);}
+.ai-disclaimer{font-size:.72rem;color:var(--text-muted);margin-top:11px;padding-top:9px;border-top:1px dashed var(--border);font-style:italic;}
+/* PROFILE */
+.profile-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; max-width:500px; }
+.profile-avatar-wrap { text-align:center; margin-bottom:20px; }
+.profile-avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#2563c0); display:flex; align-items:center; justify-content:center; font-size:1.8rem; color:#fff; margin:0 auto 10px; overflow:hidden; border:3px solid var(--accent); }
+.profile-avatar img { width:100%; height:100%; object-fit:cover; }
+.profile-name { font-family:'Playfair Display',serif; font-size:1.2rem; }
+.profile-email { font-size:.8rem; color:var(--text-muted); margin-top:3px; }
+.profile-provider { display:inline-flex; align-items:center; gap:5px; background:rgba(78,154,241,.1); border:1px solid rgba(78,154,241,.25); border-radius:6px; padding:2px 9px; font-size:.72rem; color:var(--accent); margin-top:6px; }
+
+/* RECOVER PANEL */
+.recover-panel { display:none; }
+.recover-panel.active { display:block; }
+
+/* CONFIG BANNER */
+.config-banner { background:rgba(241,212,78,.08); border:1px solid rgba(241,212,78,.25); border-radius:10px; padding:12px 16px; margin-bottom:20px; font-size:.79rem; color:var(--yellow); line-height:1.6; }
+.config-banner code { background:rgba(241,212,78,.15); border-radius:4px; padding:1px 5px; font-size:.75rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🩺</div>
+    <div><h1 id="appTitle">Cabinet Médical</h1><small id="hDate"></small></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div id="notifBell" onclick="toggleNotifPanel()" title="Notifications de contrôle">
+      🔔<span id="notifBadge">0</span>
+    </div>
+  </div>
+</header>
+<div class="app">
+  <nav class="sidebar">
+    <button class="nav-btn active" id="nav-stats" onclick="showPage('stats')"><span>📊</span> <span class="nav-label" data-fr="Statistiques" data-en="Statistics" data-ar="إحصائيات">Statistiques</span></button>
+    <button class="nav-btn" id="nav-patients" onclick="showPage('patients')"><span>👥</span> <span class="nav-label" data-fr="Patients" data-en="Patients" data-ar="المرضى">Patients</span></button>
+    <hr>
+    <button class="nav-btn" onclick="openAddPatient()" style="color:var(--accent)"><span>➕</span> <span class="nav-label" data-fr="Nouveau patient" data-en="New patient" data-ar="مريض جديد">Nouveau patient</span></button>
+    <hr>
+    <button class="nav-btn" id="nav-settings" onclick="showPage('settings')"><span>⚙️</span> <span class="nav-label" data-fr="Paramètres" data-en="Settings" data-ar="الإعدادات">Paramètres</span></button>
+  </nav>
+  <main class="main">
+
+    <!-- STATS / DASHBOARD -->
+    <div class="page active" id="page-stats">
+      <div class="dash-greeting">
+        <h2 id="dashGreeting">Bonjour 👋</h2>
+        <p id="dashDate"></p>
+      </div>
+
+      <!-- KPI ROW : patients/jour + patients/mois + contrôles aujourd'hui -->
+      <div class="kpi-row">
+        <div class="kpi blue">
+          <div class="kpi-top">
+            <div><div class="kn" id="kToday">0</div><div class="kl">Patients aujourd'hui</div></div>
+            <div class="kpi-icon">📅</div>
+          </div>
+          <canvas class="kpi-spark" id="spark1"></canvas>
+        </div>
+        <div class="kpi orange">
+          <div class="kpi-top">
+            <div><div class="kn" id="kMonth">0</div><div class="kl">Patients ce mois</div></div>
+            <div class="kpi-icon">📆</div>
+          </div>
+          <canvas class="kpi-spark" id="spark2"></canvas>
+        </div>
+        <div class="kpi green">
+          <div class="kpi-top">
+            <div><div class="kn" id="kControle">0</div><div class="kl">Contrôles aujourd'hui</div></div>
+            <div class="kpi-icon">🔔</div>
+          </div>
+          <canvas class="kpi-spark" id="spark3"></canvas>
+        </div>
+      </div>
+
+      <!-- DASH GRID : graphiques + pathologies -->
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px;">
+
+        <!-- LEFT -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+
+          <!-- PATIENTS PAR JOUR — 30 derniers jours -->
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <h3>📊 Patients / jour — 30 derniers jours</h3>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-bars" id="chartBarsDay"></div>
+            </div>
+          </div>
+
+          <!-- PATIENTS PAR MOIS — 12 derniers mois -->
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <h3>📈 Patients / mois — 12 derniers mois</h3>
+            </div>
+            <div class="chart-wrap">
+              <div class="chart-bars" id="chartBarsMonth"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+
+          <!-- PATHOLOGIES FRÉQUENTES -->
+          <div class="dash-card">
+            <div class="dash-card-head"><h3>🩺 Pathologies fréquentes</h3></div>
+            <div id="pathoList" style="padding:10px 0;"></div>
+          </div>
+
+          <!-- CONTRÔLES DU JOUR -->
+          <div class="dash-card">
+            <div class="dash-card-head"><h3>🔔 Contrôles du jour</h3></div>
+            <div id="controleList" style="padding:4px 0;"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PATIENTS -->
+    <div class="page" id="page-patients">
+      <div class="topbar">
+        <div class="sw"><input type="text" id="searchInput" placeholder="Nom ou IP…" oninput="renderPatients()"></div>
+        <button class="btn btn-primary" onclick="openAddPatient()">+ Nouveau patient</button>
+      </div>
+      <div class="pgrid" id="patientGrid"></div>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="page" id="page-detail">
+      <button class="back-btn" onclick="showPage('patients')">← Retour</button>
+      <div class="detail-hdr">
+        <div class="dh-left">
+          <div class="d-avatar" id="dAvatar"></div>
+          <div><div class="d-name" id="dName"></div><div class="d-meta" id="dMeta"></div></div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="openEditPatient()">✏️ Modifier</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCurrentPatient()">🗑️</button>
+        </div>
+      </div>
+      <div class="d-fields" id="dFields"></div>
+
+      <!-- CONSULTATIONS -->
+      <div class="obs-hdr">
+        <h3>Consultations</h3>
+        <button class="btn btn-primary btn-sm" onclick="openAddObs()">+ Nouvelle consultation</button>
+      </div>
+      <div class="obs-list" id="obsList"></div>
+    </div><!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="dash-greeting">
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.6rem;" id="settingsTitle">⚙️ Paramètres</h2>
+        <p id="settingsSubtitle" style="color:var(--text-muted);font-size:.85rem;">Personnalisez votre expérience</p>
+      </div>
+      <div class="settings-grid">
+
+        <!-- LANGUE -->
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>🌐</span>
+            <h3 id="settLangTitle">Langue</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label" id="settLangLabel">Langue de l'interface</div>
+                <div class="setting-desc" id="settLangDesc">Choisissez la langue d'affichage</div>
+              </div>
+            </div>
+            <div class="seg-ctrl" id="langCtrl">
+              <button class="seg-btn active" onclick="setLang('fr')" id="langFr">🇫🇷 Français</button>
+              <button class="seg-btn" onclick="setLang('en')" id="langEn">🇬🇧 English</button>
+              <button class="seg-btn" onclick="setLang('ar')" id="langAr">🇲🇦 العربية</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- THÈME -->
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>🎨</span>
+            <h3 id="settThemeTitle">Thème</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label" id="settThemeLabel">Apparence</div>
+                <div class="setting-desc" id="settThemeDesc">Mode sombre ou clair</div>
+              </div>
+            </div>
+            <div class="seg-ctrl">
+              <button class="seg-btn active" id="themeDark" onclick="setTheme('dark')">🌙 Sombre</button>
+              <button class="seg-btn" id="themeLight" onclick="setTheme('light')">☀️ Clair</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAILLE DU TEXTE -->
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>🔤</span>
+            <h3 id="settFontTitle">Taille du texte</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:10px;">
+              <div class="setting-label" id="settFontLabel">Taille de la police</div>
+              <div class="slider-wrap" style="width:100%">
+                <span style="font-size:.75rem;color:var(--text-muted)">A</span>
+                <input type="range" min="0.85" max="1.3" step="0.05" value="1" id="fontSlider" oninput="setFontScale(this.value)">
+                <span style="font-size:1.1rem;color:var(--text-muted)">A</span>
+                <span class="slider-val" id="fontScaleVal">100%</span>
+              </div>
+              <div class="seg-ctrl" style="width:100%">
+                <button class="seg-btn" onclick="setFontScale(0.9);document.getElementById('fontSlider').value=0.9" id="fontSmall">Petit</button>
+                <button class="seg-btn active" onclick="setFontScale(1);document.getElementById('fontSlider').value=1" id="fontNormal">Normal</button>
+                <button class="seg-btn" onclick="setFontScale(1.15);document.getElementById('fontSlider').value=1.15" id="fontLarge">Grand</button>
+                <button class="seg-btn" onclick="setFontScale(1.3);document.getElementById('fontSlider').value=1.3" id="fontXLarge">Très grand</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTIFICATIONS -->
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>🔔</span>
+            <h3 id="settNotifTitle">Notifications de contrôle</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label" id="settNotifLabel">Rappels de contrôle</div>
+                <div class="setting-desc" id="settNotifDesc">Afficher une notification le jour même du contrôle d'un patient</div>
+              </div>
+              <label class="toggle-sw">
+                <input type="checkbox" id="notifToggle" checked onchange="saveSettings()">
+                <span class="slider-track"></span>
+              </label>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <div class="setting-desc" id="settNotifPatDesc">Définissez la date de prochain contrôle dans la fiche patient (bouton ✏️ Modifier). La cloche 🔔 s'allumera automatiquement le jour J.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SAUVEGARDE & RESTAURATION -->
+        <div class="settings-card" style="grid-column:1/-1;">
+          <div class="settings-card-head">
+            <span>💾</span>
+            <h3>Sauvegarde & Restauration</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">📤 Exporter les données</div>
+                <div class="setting-desc">Télécharge un fichier <b>backup.json</b> avec tous vos patients, consultations et bilans biologiques. À conserver sur votre disque ou clé USB.</div>
+              </div>
+              <button class="btn btn-primary" style="flex-shrink:0;" onclick="exportData()">⬇️ Exporter</button>
+            </div>
+            <div style="border-top:1px solid var(--border);margin:4px 0;"></div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">📥 Importer les données</div>
+                <div class="setting-desc">Restaure un fichier <b>backup.json</b> exporté précédemment. ⚠️ Remplace toutes les données actuelles.</div>
+              </div>
+              <div style="flex-shrink:0;">
+                <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
+                <button class="btn btn-ghost" onclick="document.getElementById('importInput').click()">⬆️ Importer</button>
+              </div>
+            </div>
+            <div id="backupStatus" style="display:none;margin-top:8px;padding:10px 14px;border-radius:9px;font-size:.83rem;"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLb()"><span id="lb-close" onclick="closeLb()">×</span><img id="lb-img" src="" alt=""></div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-head">
+    <h4 id="notifPanelTitle">🔔 Contrôles à venir</h4>
+    <button class="btn btn-ghost btn-sm" onclick="toggleNotifPanel()">✕</button>
+  </div>
+  <div id="notifList"></div>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="overlay" id="patientModal">
+  <div class="modal">
+    <h2 id="pModalTitle">Nouveau Patient</h2>
+    <div class="frow">
+      <div class="fg"><label>Prénom *</label><input type="text" id="fPrenom" placeholder="Mohamed"></div>
+      <div class="fg"><label>Nom *</label><input type="text" id="fNom" placeholder="Alaoui"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>IP (numéro)</label><input type="number" id="fIP" placeholder="Auto" min="1"></div>
+      <div class="fg"><label>Âge</label><input type="number" id="fAge" placeholder="Ex: 34" min="0" max="150"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Téléphone</label><input type="tel" id="fTel" placeholder="06 00 00 00 00"></div>
+      <div class="fg"><label>Allergie(s)</label><input type="text" id="fAllergy" placeholder="Pénicilline…"></div>
+    </div>
+    <div class="fg"><label>📅 Date de prochain contrôle</label><input type="date" id="fControle"><small style="color:var(--text-muted);font-size:.73rem;display:block;margin-top:3px">Une notification sera déclenchée à la date indiquée</small></div>
+    <div class="mfooter">
+      <button class="btn btn-ghost" onclick="closeModal('patientModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="savePatient()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- OBS MODAL -->
+<div class="overlay" id="obsModal">
+  <div class="modal modal-lg">
+    <h2 id="obsModalTitle">Nouvelle Consultation</h2>
+
+    <!-- Date override -->
+    <div class="fg" style="margin-bottom:18px">
+      <label>Date de la consultation</label>
+      <input type="datetime-local" id="obsDate" style="max-width:260px">
+      <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:.73rem">Laissez vide pour utiliser la date et l'heure actuelles</small>
+    </div>
+
+    <!-- SUMMARY GRID -->
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:16px;margin-bottom:16px;">
+      <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-bottom:14px;">📋 Résumé de consultation</div>
+      <div class="frow">
+        <div class="fg"><label>Motif de consultation</label><input type="text" id="obsMotif" placeholder="Douleur thoracique, fièvre…"></div>
+        <div class="fg"><label>Diagnostic</label><input type="text" id="obsDiag" placeholder="Diagnostic principal…" oninput="onDiagInput(this.value, 'new')"></div>
+      </div>
+
+      <!-- TREATMENT FIELD + AI SUGGESTION -->
+      <div class="fg" style="position:relative;">
+        <label style="display:flex;align-items:center;gap:8px;">
+          Traitement prescrit
+          <span id="aiLoader" style="display:none;font-size:.72rem;color:var(--accent);animation:pulse 1s infinite;">⏳ Analyse en cours…</span>
+        </label>
+        <input type="text" id="obsTrait" placeholder="Médicaments, posologie, durée…" autocomplete="off">
+        <!-- AI SUGGESTION PANEL -->
+        <div id="aiSuggestionPanel" style="display:none;margin-top:8px;background:var(--surface3);border:1.5px solid rgba(78,154,241,.3);border-radius:11px;overflow:hidden;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(78,154,241,.08);border-bottom:1px solid rgba(78,154,241,.15);">
+            <span style="font-size:.75rem;font-weight:700;color:var(--accent);letter-spacing:.06em;">🤖 SUGGESTION IA — Basée sur HAS / OMS / SPILF</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-teal btn-sm" style="padding:3px 10px;font-size:.72rem;" onclick="acceptSuggestion()">✅ Accepter</button>
+              <button class="btn btn-ghost btn-sm" style="padding:3px 10px;font-size:.72rem;" onclick="dismissSuggestion()">✕</button>
+            </div>
+          </div>
+          <div id="aiSuggestionContent" style="padding:14px;font-size:.84rem;line-height:1.7;color:var(--text-muted);"></div>
+        </div>
+      </div>
+
+      <!-- Constantes -->
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin:14px 0 10px;">Constantes vitales</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+        <div class="fg" style="margin-bottom:0"><label>TA (mmHg)</label><input type="text" id="obsTA" placeholder="120/80"></div>
+        <div class="fg" style="margin-bottom:0"><label>FC (bpm)</label><input type="number" id="obsFC" placeholder="75" min="20" max="300"></div>
+        <div class="fg" style="margin-bottom:0"><label>Temp. (°C)</label><input type="number" id="obsTemp" placeholder="37.2" step="0.1" min="30" max="45"></div>
+        <div class="fg" style="margin-bottom:0"><label>SpO₂ (%)</label><input type="number" id="obsSpo2" placeholder="98" min="50" max="100"></div>
+        <div class="fg" style="margin-bottom:0"><label>Poids (kg)</label><input type="number" id="obsPoids" placeholder="70" step="0.1"></div>
+        <div class="fg" style="margin-bottom:0"><label>Taille (cm)</label><input type="number" id="obsTaille" placeholder="175"></div>
+      </div>
+    </div>
+
+    <!-- FREE TEXT NOTES -->
+    <div class="fg"><label>Observations / Notes détaillées</label><textarea id="obsText" placeholder="Examen clinique, histoire de la maladie, évolution, conseils…" style="min-height:100px"></textarea></div>
+
+    <!-- FILES -->
+    <div class="fg">
+      <label>Fichiers & Images</label>
+      <div class="upload-area" onclick="document.getElementById('fInput').click()">📎 Cliquez pour ajouter des fichiers ou images<br><small style="font-size:.72rem;opacity:.6">Images, PDF, documents…</small></div>
+      <input type="file" id="fInput" multiple accept="image/*,.pdf,.doc,.docx,.txt" style="display:none" onchange="handleFiles(event)">
+      <div class="up-prev" id="upPrev"></div>
+    </div>
+    <div class="mfooter">
+      <button class="btn btn-ghost" onclick="closeModal('obsModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveObs()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT OBS MODAL -->
+<div class="overlay" id="editObsModal">
+  <div class="modal modal-lg">
+    <h2>Modifier la consultation</h2>
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:16px;margin-bottom:16px;">
+      <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-bottom:14px;">📋 Résumé</div>
+      <div class="frow">
+        <div class="fg"><label>Motif</label><input type="text" id="eObsMotif" placeholder="Motif de consultation…"></div>
+        <div class="fg"><label>Diagnostic</label><input type="text" id="eObsDiag" placeholder="Diagnostic…" oninput="onDiagInput(this.value, 'edit')"></div>
+      </div>
+
+      <!-- EDIT TREATMENT + AI -->
+      <div class="fg" style="position:relative;">
+        <label style="display:flex;align-items:center;gap:8px;">
+          Traitement
+          <span id="eAiLoader" style="display:none;font-size:.72rem;color:var(--accent);animation:pulse 1s infinite;">⏳ Analyse en cours…</span>
+        </label>
+        <input type="text" id="eObsTrait" placeholder="Traitement prescrit…" autocomplete="off">
+        <div id="eAiSuggestionPanel" style="display:none;margin-top:8px;background:var(--surface3);border:1.5px solid rgba(78,154,241,.3);border-radius:11px;overflow:hidden;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(78,154,241,.08);border-bottom:1px solid rgba(78,154,241,.15);">
+            <span style="font-size:.75rem;font-weight:700;color:var(--accent);letter-spacing:.06em;">🤖 SUGGESTION IA — Basée sur HAS / OMS / SPILF</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-teal btn-sm" style="padding:3px 10px;font-size:.72rem;" onclick="eAcceptSuggestion()">✅ Accepter</button>
+              <button class="btn btn-ghost btn-sm" style="padding:3px 10px;font-size:.72rem;" onclick="eDismissSuggestion()">✕</button>
+            </div>
+          </div>
+          <div id="eAiSuggestionContent" style="padding:14px;font-size:.84rem;line-height:1.7;color:var(--text-muted);"></div>
+        </div>
+      </div>
+
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin:14px 0 10px;">Constantes vitales</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;">
+        <div class="fg" style="margin-bottom:0"><label>TA (mmHg)</label><input type="text" id="eObsTA" placeholder="120/80"></div>
+        <div class="fg" style="margin-bottom:0"><label>FC (bpm)</label><input type="number" id="eObsFC" placeholder="75"></div>
+        <div class="fg" style="margin-bottom:0"><label>Temp. (°C)</label><input type="number" id="eObsTemp" placeholder="37.2" step="0.1"></div>
+        <div class="fg" style="margin-bottom:0"><label>SpO₂ (%)</label><input type="number" id="eObsSpo2" placeholder="98"></div>
+        <div class="fg" style="margin-bottom:0"><label>Poids (kg)</label><input type="number" id="eObsPoids" placeholder="70" step="0.1"></div>
+        <div class="fg" style="margin-bottom:0"><label>Taille (cm)</label><input type="number" id="eObsTaille" placeholder="175"></div>
+      </div>
+    </div>
+
+    <div class="fg"><label>Notes détaillées</label><textarea id="editObsText" style="min-height:100px"></textarea></div>
+    <div class="mfooter">
+      <button class="btn btn-ghost" onclick="closeModal('editObsModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveEditObs()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- PER-CONSULTATION BILAN MODAL -->
+<div class="overlay" id="bioModal">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.65);animation:mi .2s ease;">
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:var(--surface2);border-bottom:1px solid var(--border);border-radius:18px 18px 0 0;flex-shrink:0;">
+      <div>
+        <div id="bioModalTitle" style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text);">🧪 Bilan Biologique</div>
+        <div id="bioModalSub" style="font-size:.75rem;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="bioSearch" placeholder="Rechercher un paramètre…" oninput="filterObsBio(this.value)"
+          style="padding:7px 12px;background:var(--surface3);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.8rem;outline:none;width:200px;transition:border .2s;"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        <button class="btn btn-teal btn-sm" onclick="saveObsBio(event)">💾 Sauvegarder</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('bioModal')">✕ Fermer</button>
+      </div>
+    </div>
+    <!-- Scrollable body -->
+    <div id="bioModalBody" style="overflow-y:auto;flex:1;padding:0;"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   db.js — INLINED — IndexedDB storage layer
+   (intégré directement pour fonctionner en file://)
+═══════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  const DB_NAME    = 'CabinetMedical';
+  const DB_VERSION = 1;
+  const STORE_PATIENTS = 'patients';
+  const STORE_META     = 'meta';
+  let _db = null;
+
+  function init() {
+    return new Promise((resolve, reject) => {
+      if (_db) { resolve(); return; }
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_PATIENTS))
+          db.createObjectStore(STORE_PATIENTS, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(STORE_META))
+          db.createObjectStore(STORE_META, { keyPath: 'key' });
+      };
+      req.onsuccess = (e) => { _db = e.target.result; resolve(); };
+      req.onerror   = (e) => { console.error('[DB]', e.target.error); reject(e.target.error); };
+    });
+  }
+
+  function tx(storeName, mode) { return _db.transaction(storeName, mode); }
+
+  function promisifyRequest(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror   = () => reject(req.error);
+    });
+  }
+
+  function getAllFromStore(storeName) {
+    return new Promise((resolve, reject) => {
+      const t = tx(storeName, 'readonly');
+      const r = t.objectStore(storeName).getAll();
+      r.onsuccess = () => resolve(r.result);
+      r.onerror   = () => reject(r.error);
+    });
+  }
+
+  function putInStore(storeName, value) {
+    return new Promise((resolve, reject) => {
+      const t = tx(storeName, 'readwrite');
+      const r = t.objectStore(storeName).put(value);
+      r.onsuccess = () => resolve();
+      r.onerror   = () => reject(r.error);
+    });
+  }
+
+  async function loadPatients() {
+    const rows = await getAllFromStore(STORE_PATIENTS);
+    return rows.sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+  }
+
+  async function savePatients(arr) {
+    const existing    = await getAllFromStore(STORE_PATIENTS);
+    const existingIds = new Set(existing.map(p => p.id));
+    const newIds      = new Set(arr.map(p => p.id));
+    const t           = tx(STORE_PATIENTS, 'readwrite');
+    const store       = t.objectStore(STORE_PATIENTS);
+    for (const p of arr) store.put(p);
+    for (const id of existingIds) { if (!newIds.has(id)) store.delete(id); }
+    return new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); });
+  }
+
+  async function getMeta(key) {
+    const t   = tx(STORE_META, 'readonly');
+    const req = t.objectStore(STORE_META).get(key);
+    const row = await promisifyRequest(req);
+    return row ? row.value : null;
+  }
+
+  function setMeta(key, value) { return putInStore(STORE_META, { key, value }); }
+
+  async function loadDaily()       { return (await getMeta('daily'))    || {}; }
+  function saveDaily(obj)          { return setMeta('daily', obj); }
+  async function loadSettings()    { return (await getMeta('settings')) || {}; }
+  function saveSettings(obj)       { return setMeta('settings', obj); }
+  async function loadAll()         {
+    const [patients, daily] = await Promise.all([loadPatients(), loadDaily()]);
+    return { patients, daily };
+  }
+
+  async function migrateFromLocalStorage() {
+    if (await getMeta('_migrated')) return;
+    const rp = localStorage.getItem('cm_p');
+    if (rp) { try { const a = JSON.parse(rp); if (a.length) await savePatients(a); } catch(e){} }
+    const rd = localStorage.getItem('cm_d');
+    if (rd) { try { await saveDaily(JSON.parse(rd)); } catch(e){} }
+    const rs = localStorage.getItem('cm_settings');
+    if (rs) { try { await saveSettings(JSON.parse(rs)); } catch(e){} }
+    await setMeta('_migrated', true);
+  }
+
+  window.DB = {
+    async init() { await init(); await migrateFromLocalStorage(); },
+    loadAll, loadPatients, savePatients,
+    loadDaily, saveDaily, loadSettings, saveSettings,
+  };
+})();
+</script>
+<script>
+// ═══════════════════════════════════════════════════════════
+// BILAN BIOLOGIQUE SCHEMA
+// ═══════════════════════════════════════════════════════════
+const BIO_SCHEMA = [
+  { id:'hema', icon:'🩺', title:'Hématologie', params:[
+    { sub:'NFS – Numération Formule Sanguine', items:[
+      {id:'hb', name:'Hémoglobine (Hb)', unit:'g/dL', ref:'H:13-17 / F:12-16'},
+      {id:'ht', name:'Hématocrite (Ht)', unit:'%', ref:'H:40-54 / F:36-48'},
+      {id:'vgm', name:'VGM', unit:'fL', ref:'80-100'},
+      {id:'tcmh', name:'TCMH', unit:'pg', ref:'27-33'},
+      {id:'ccmh', name:'CCMH', unit:'g/dL', ref:'32-36'},
+      {id:'leuco', name:'Leucocytes totaux', unit:'G/L', ref:'4-10'},
+      {id:'pnn', name:'PNN (Neutrophiles)', unit:'G/L', ref:'1.8-7.5'},
+      {id:'lympho', name:'Lymphocytes', unit:'G/L', ref:'1-4'},
+      {id:'mono', name:'Monocytes', unit:'G/L', ref:'0.2-1'},
+      {id:'eosino', name:'Éosinophiles', unit:'G/L', ref:'0.05-0.5'},
+      {id:'baso', name:'Basophiles', unit:'G/L', ref:'0-0.1'},
+      {id:'plaq', name:'Plaquettes', unit:'G/L', ref:'150-400'},
+    ]},
+    { sub:'Autres', items:[
+      {id:'reticulo', name:'Réticulocytes', unit:'%', ref:'0.5-2.5'},
+      {id:'frottis', name:'Frottis sanguin', unit:'', ref:'Normal / Anormal'},
+      {id:'vs', name:'VS (vitesse sédimentation)', unit:'mm/1h', ref:'H<10 / F<20'},
+    ]}
+  ]},
+  { id:'inflam', icon:'🧪', title:'Bilan Inflammatoire', params:[
+    { sub:'', items:[
+      {id:'crp', name:'CRP', unit:'mg/L', ref:'<5'},
+      {id:'pct', name:'Procalcitonine', unit:'ng/mL', ref:'<0.1'},
+      {id:'fibri', name:'Fibrinogène', unit:'g/L', ref:'2-4'},
+      {id:'ferri', name:'Ferritine', unit:'ng/mL', ref:'H:30-300 / F:15-150'},
+    ]}
+  ]},
+  { id:'iono', icon:'⚡', title:'Ionogramme Sanguin', params:[
+    { sub:'', items:[
+      {id:'na', name:'Sodium (Na⁺)', unit:'mmol/L', ref:'136-145'},
+      {id:'k', name:'Potassium (K⁺)', unit:'mmol/L', ref:'3.5-5'},
+      {id:'cl', name:'Chlore (Cl⁻)', unit:'mmol/L', ref:'98-107'},
+      {id:'hco3', name:'Bicarbonates (HCO₃⁻)', unit:'mmol/L', ref:'22-29'},
+      {id:'ca', name:'Calcium total', unit:'mmol/L', ref:'2.2-2.6'},
+      {id:'ca_ion', name:'Calcium ionisé', unit:'mmol/L', ref:'1.15-1.35'},
+      {id:'mg', name:'Magnésium', unit:'mmol/L', ref:'0.7-1.1'},
+      {id:'phos', name:'Phosphore', unit:'mmol/L', ref:'0.87-1.45'},
+    ]}
+  ]},
+  { id:'renal', icon:'🩸', title:'Fonction Rénale', params:[
+    { sub:'', items:[
+      {id:'uree', name:'Urée', unit:'mmol/L', ref:'2.5-7.5'},
+      {id:'creat', name:'Créatinine', unit:'µmol/L', ref:'H:62-106 / F:44-80'},
+      {id:'dfg', name:'DFG estimé (CKD-EPI)', unit:'mL/min/1.73m²', ref:'>60'},
+      {id:'acu', name:'Acide urique', unit:'µmol/L', ref:'H:200-420 / F:140-360'},
+    ]}
+  ]},
+  { id:'hepat', icon:'🫀', title:'Fonction Hépatique', params:[
+    { sub:'', items:[
+      {id:'asat', name:'ASAT (TGO)', unit:'UI/L', ref:'<40'},
+      {id:'alat', name:'ALAT (TGP)', unit:'UI/L', ref:'<45'},
+      {id:'pal', name:'PAL', unit:'UI/L', ref:'40-130'},
+      {id:'ggt', name:'GGT', unit:'UI/L', ref:'H:<55 / F:<38'},
+      {id:'bili_t', name:'Bilirubine totale', unit:'µmol/L', ref:'<17'},
+      {id:'bili_c', name:'Bilirubine conjuguée', unit:'µmol/L', ref:'<5'},
+      {id:'albu_h', name:'Albumine', unit:'g/L', ref:'35-50'},
+      {id:'tp', name:'TP / INR', unit:'%', ref:'>70%'},
+    ]}
+  ]},
+  { id:'hemosta', icon:'🩺', title:'Hémostase', params:[
+    { sub:'', items:[
+      {id:'tp2', name:'TP / INR', unit:'%/ratio', ref:'>70% / <1.2'},
+      {id:'tca', name:'TCA', unit:'sec (ratio)', ref:'<1.2x témoin'},
+      {id:'fibri2', name:'Fibrinogène', unit:'g/L', ref:'2-4'},
+      {id:'ddim', name:'D-dimères', unit:'µg/L', ref:'<500'},
+      {id:'facteurs', name:'Facteurs de coagulation', unit:'', ref:'selon indication'},
+      {id:'antixa', name:'Anti-Xa (HBPM)', unit:'UI/mL', ref:'selon indication'},
+    ]}
+  ]},
+  { id:'meta', icon:'🍬', title:'Métabolique', params:[
+    { sub:'Glycémie', items:[
+      {id:'gly', name:'Glycémie à jeun', unit:'mmol/L', ref:'3.9-5.6'},
+      {id:'hba1c', name:'HbA1c', unit:'%', ref:'<5.7% (normal)'},
+      {id:'insul', name:'Insulinémie', unit:'µUI/mL', ref:'selon indication'},
+    ]},
+    { sub:'Bilan lipidique', items:[
+      {id:'chol', name:'Cholestérol total', unit:'mmol/L', ref:'<5.2'},
+      {id:'hdl', name:'HDL', unit:'mmol/L', ref:'H:>1 / F:>1.3'},
+      {id:'ldl', name:'LDL', unit:'mmol/L', ref:'<3.4'},
+      {id:'trig', name:'Triglycérides', unit:'mmol/L', ref:'<1.7'},
+    ]}
+  ]},
+  { id:'endo', icon:'🧬', title:'Endocrinien', params:[
+    { sub:'', items:[
+      {id:'tsh', name:'TSH', unit:'mUI/L', ref:'0.4-4'},
+      {id:'ft4', name:'FT4', unit:'pmol/L', ref:'10-25'},
+      {id:'cort', name:'Cortisol (8h)', unit:'nmol/L', ref:'170-500'},
+      {id:'acth', name:'ACTH', unit:'ng/L', ref:'10-60'},
+      {id:'prol', name:'Prolactine', unit:'mUI/L', ref:'H:<400 / F:<550'},
+      {id:'fsh', name:'FSH', unit:'UI/L', ref:'selon phase'},
+      {id:'lh', name:'LH', unit:'UI/L', ref:'selon phase'},
+      {id:'testo', name:'Testostérone', unit:'nmol/L', ref:'H:9-35 / F:0.5-2.5'},
+      {id:'e2', name:'Œstradiol', unit:'pmol/L', ref:'selon phase'},
+      {id:'pth', name:'PTH', unit:'pg/mL', ref:'10-65'},
+      {id:'vitd', name:'Vitamine D (25-OH)', unit:'nmol/L', ref:'>75 optimal'},
+    ]}
+  ]},
+  { id:'infect', icon:'🦠', title:'Infectieux', params:[
+    { sub:'', items:[
+      {id:'vih', name:'Sérologie VIH', unit:'', ref:'Négatif'},
+      {id:'vhb', name:'Sérologie VHB (AgHBs)', unit:'', ref:'Négatif'},
+      {id:'vhc', name:'Sérologie VHC', unit:'', ref:'Négatif'},
+      {id:'syph', name:'Syphilis (TPHA/VDRL)', unit:'', ref:'Négatif'},
+      {id:'hemoc', name:'Hémocultures', unit:'', ref:'Stérile'},
+      {id:'ecbu_inf', name:'ECBU', unit:'', ref:'<10³ UFC/mL'},
+      {id:'parasito', name:'Examen parasitologique', unit:'', ref:'Négatif'},
+      {id:'pcr', name:'PCR virales', unit:'', ref:'Négatif'},
+      {id:'agenu_pn', name:'Antigénurie pneumocoque', unit:'', ref:'Négatif'},
+      {id:'agenu_leg', name:'Antigénurie légionelle', unit:'', ref:'Négatif'},
+    ]}
+  ]},
+  { id:'gds', icon:'🫁', title:'Gaz du Sang', params:[
+    { sub:'', items:[
+      {id:'ph', name:'pH', unit:'', ref:'7.35-7.45'},
+      {id:'pao2', name:'PaO₂', unit:'mmHg', ref:'80-100'},
+      {id:'paco2', name:'PaCO₂', unit:'mmHg', ref:'35-45'},
+      {id:'hco3_g', name:'HCO₃⁻', unit:'mmol/L', ref:'22-26'},
+      {id:'lactat', name:'Lactates', unit:'mmol/L', ref:'<2'},
+    ]}
+  ]},
+  { id:'pancr', icon:'🧴', title:'Bilan Pancréatique', params:[
+    { sub:'', items:[
+      {id:'lipase', name:'Lipase', unit:'UI/L', ref:'<60'},
+      {id:'amylase', name:'Amylase', unit:'UI/L', ref:'28-100'},
+    ]}
+  ]},
+  { id:'nutri', icon:'🧠', title:'Bilan Nutritionnel', params:[
+    { sub:'', items:[
+      {id:'albu_n', name:'Albumine', unit:'g/L', ref:'35-50'},
+      {id:'prealbu', name:'Préalbumine', unit:'mg/L', ref:'200-400'},
+      {id:'transf', name:'Transferrine', unit:'g/L', ref:'2-3.6'},
+      {id:'b12', name:'Vitamine B12', unit:'pmol/L', ref:'148-616'},
+      {id:'folates', name:'Folates (B9)', unit:'nmol/L', ref:'>10'},
+    ]}
+  ]},
+  { id:'urin', icon:'🚽', title:'Bilan Urinaire', params:[
+    { sub:'', items:[
+      {id:'bu', name:'BU (bandelette urinaire)', unit:'', ref:'Normal'},
+      {id:'ecbu_u', name:'ECBU', unit:'', ref:'<10³ UFC/mL'},
+      {id:'prot24', name:'Protéinurie 24h', unit:'g/24h', ref:'<0.15'},
+      {id:'rpc', name:'Rapport Prot./Créatinine', unit:'mg/mmol', ref:'<30'},
+      {id:'microalbu', name:'Microalbuminurie', unit:'mg/L', ref:'<20'},
+    ]}
+  ]},
+];
+
+// ═══════════════════════════════════════════════════════════
+// DATA  —  IndexedDB via db.js (stockage illimité)
+// ═══════════════════════════════════════════════════════════
+let patients = [];
+let daily    = {};
+let currentId=null, editPId=null, editOId=null, pendingFiles=[];
+
+/** Persiste patients + daily dans IndexedDB (opération asynchrone non bloquante) */
+function persist(){
+  DB.savePatients(patients).catch(e => console.error('[persist] patients :', e));
+  DB.saveDaily(daily).catch(e => console.error('[persist] daily :', e));
+}
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function nextIP(){ return patients.length?Math.max(...patients.map(p=>parseInt(p.ip)||0))+1:1; }
+function inits(p){ return ((p.prenom||'?')[0]+(p.nom||'?')[0]).toUpperCase(); }
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+
+// ── PAGES ──────────────────────────────────────────────────
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const nb=document.getElementById('nav-'+id); if(nb) nb.classList.add('active');
+  if(id==='stats') renderStats();
+  if(id==='patients') renderPatients();
+  if(id==='settings') initSettingsPage();
+}
+function switchTab(t){ /* single section now — no tabs */ }
+function initSettingsPage() {
+  applyTheme();
+  document.getElementById('fontSlider').value = appSettings.fontScale || 1;
+  setFontScale(appSettings.fontScale || 1);
+  document.getElementById('notifToggle').checked = appSettings.notifEnabled !== false;
+  setNotifDelay(appSettings.notifDelay||0);
+  ['fr','en','ar'].forEach(l => {
+    const btn = document.getElementById('lang'+l.charAt(0).toUpperCase()+l.slice(1));
+    if(btn) btn.classList.toggle('active', l===(appSettings.lang||'fr'));
+  });
+}
+
+// ── PER-CONSULTATION BILAN BIOLOGIQUE ─────────────────────
+let currentObsId = null;
+
+function openObsBio(pid, oid){
+  const p = patients.find(x=>x.id===pid);
+  const o = p?.obs?.find(x=>x.id===oid);
+  if(!p || !o) return;
+  currentId = pid;
+  currentObsId = oid;
+  const consNum = (p.obs||[]).findIndex(x=>x.id===oid) + 1;
+  const d = new Date(o.date);
+  const ds = d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('bioModalTitle').textContent = `🧪 Bilan Biologique — Consultation n°${consNum}`;
+  document.getElementById('bioModalSub').textContent = ds + (o.motif ? '  ·  ' + o.motif : '');
+  document.getElementById('bioSearch').value = '';
+  document.getElementById('bioModal').classList.add('active');
+  renderObsBio(o, '');
+}
+
+function renderObsBio(o, filter){
+  const bio = o.bio || {};
+  const q = (filter||'').toLowerCase();
+  let html = '';
+
+  BIO_SCHEMA.forEach(sec=>{
+    let allItems=[];
+    sec.params.forEach(g=>g.items.forEach(it=>allItems.push(it)));
+    const secVisible = !q || allItems.some(it=>it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q));
+    if(!secVisible) return;
+    const filledCount = allItems.filter(it=>(bio[it.id]||'').trim()).length;
+    const secId = 'obsbio_'+sec.id;
+
+    html += `<div class="bio-section" id="bsec_${secId}">
+      <div class="bio-section-head" onclick="toggleBioSec2('${secId}')">
+        <div class="bsh-left">
+          <span class="bsh-icon">${sec.icon}</span>
+          <span class="bsh-title">${sec.title}</span>
+          ${filledCount>0?`<span class="bsh-filled">${filledCount}/${allItems.length} rempli${filledCount>1?'s':''}</span>`:''}
+        </div>
+        <span class="bsh-chev" id="bchev_${secId}">▼</span>
+      </div>
+      <div class="bio-section-body" id="bbody_${secId}" style="display:none;">
+        <table class="bio-table">
+          <thead><tr><th>Paramètre</th><th>Valeur</th><th style="text-align:left;">Références</th></tr></thead>
+          <tbody>`;
+
+    sec.params.forEach(grp=>{
+      if(grp.sub){
+        const gVis = !q||grp.items.some(it=>it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q));
+        if(!gVis) return;
+        html+=`<tr><td colspan="3" class="sub-group">${grp.sub}</td></tr>`;
+      }
+      grp.items.forEach(it=>{
+        const iVis = !q||it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q);
+        if(!iVis) return;
+        const val = bio[it.id]||'';
+        const cls = val ? 'bio-input has-value' : 'bio-input';
+        html += `<tr>
+          <td><div class="param-name">${it.name}</div>${it.unit?`<div class="param-unit">${it.unit}</div>`:''}</td>
+          <td style="width:160px;"><input class="${cls}" id="obsbio_${it.id}" value="${esc(val)}" placeholder="—" oninput="this.classList.toggle('has-value',this.value.trim()!='')"></td>
+          <td><div class="param-ref">${it.ref}</div></td>
+        </tr>`;
+      });
+    });
+
+    html += `</tbody></table></div></div>`;
+  });
+
+  document.getElementById('bioModalBody').innerHTML = html ||
+    `<div style="padding:40px;text-align:center;color:var(--text-muted);">Aucun résultat pour cette recherche.</div>`;
+}
+
+function toggleBioSec2(secId){
+  const body = document.getElementById('bbody_'+secId);
+  const chev = document.getElementById('bchev_'+secId);
+  if(!body) return;
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  chev.classList.toggle('open', !isOpen);
+}
+
+function filterObsBio(val){
+  const p = patients.find(x=>x.id===currentId);
+  const o = p?.obs?.find(x=>x.id===currentObsId);
+  if(o) renderObsBio(o, val);
+}
+
+function saveObsBio(e){
+  const p = patients.find(x=>x.id===currentId);
+  const o = p?.obs?.find(x=>x.id===currentObsId);
+  if(!o) return;
+  const newBio = {};
+  BIO_SCHEMA.forEach(sec=>sec.params.forEach(grp=>grp.items.forEach(it=>{
+    const el = document.getElementById('obsbio_'+it.id);
+    if(el) newBio[it.id] = el.value.trim();
+  })));
+  o.bio = newBio;
+  persist();
+  // refresh cards to update indicator
+  renderObs(p);
+  // feedback on button
+  const btn = e.target;
+  btn.textContent = '✅ Sauvegardé';
+  btn.disabled = true;
+  setTimeout(()=>{ btn.textContent='💾 Sauvegarder'; btn.disabled=false; }, 1800);
+}
+
+// ── SPARKLINE ──────────────────────────────────────────────
+function drawSparkline(canvasId, values, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 160;
+  const H = canvas.offsetHeight || 28;
+  canvas.width  = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+  if (!values || values.length < 2) return;
+  const max = Math.max(...values, 1);
+  const step = W / (values.length - 1);
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const x = i * step;
+    const y = H - (v / max) * (H - 2) - 1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  // fill area under line
+  ctx.lineTo((values.length - 1) * step, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = color.replace(')', ', 0.15)').replace('rgb', 'rgba');
+  ctx.fill();
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────
+function renderStats(){
+  const now = new Date();
+  const tk  = todayKey();
+
+  // Greeting
+  const hr = now.getHours();
+  const greet = hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir';
+  document.getElementById('dashGreeting').textContent = greet + ' 👋';
+  document.getElementById('dashDate').textContent = now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  // ── KPI 1 : patients aujourd'hui ──
+  const todayN = daily[tk] || 0;
+  document.getElementById('kToday').textContent = todayN;
+
+  // ── KPI 2 : patients ce mois ──
+  const ym = tk.slice(0,7); // "YYYY-MM"
+  const monthN = Object.entries(daily)
+    .filter(([k])=>k.startsWith(ym))
+    .reduce((s,[,v])=>s+v, 0);
+  document.getElementById('kMonth').textContent = monthN;
+
+  // ── KPI 3 : contrôles aujourd'hui ──
+  const controleToday = patients.filter(p => p.controle && p.controle === tk);
+  document.getElementById('kControle').textContent = controleToday.length;
+
+  // ── Sparklines ──
+  const last30Keys = [];
+  for(let i=29;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); last30Keys.push(d.toISOString().slice(0,10)); }
+  const last30Vals = last30Keys.map(k=>daily[k]||0);
+
+  // Last 12 months
+  const last12 = [];
+  for(let i=11;i>=0;i--){
+    const d=new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const key = d.toISOString().slice(0,7);
+    const lbl = d.toLocaleDateString('fr-FR',{month:'short'});
+    const val = Object.entries(daily).filter(([k])=>k.startsWith(key)).reduce((s,[,v])=>s+v,0);
+    last12.push({key,lbl,val});
+  }
+
+  drawSparkline('spark1', last30Vals, '#4e9af1');
+  drawSparkline('spark2', last12.map(m=>m.val), '#f1914e');
+  drawSparkline('spark3', Array(30).fill(0).map((_,i)=>{
+    const d=new Date(now); d.setDate(d.getDate()-29+i);
+    return patients.filter(p=>p.controle===d.toISOString().slice(0,10)).length;
+  }), '#4ecf87');
+
+  // ── Chart patients/jour ──
+  renderBarChart('chartBarsDay', last30Keys.map((k,i)=>({
+    lbl: i%5===0 ? new Date(k+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) : '',
+    val: daily[k]||0,
+    title: k
+  })), '#4e9af1');
+
+  // ── Chart patients/mois ──
+  renderBarChart('chartBarsMonth', last12.map(m=>({
+    lbl: m.lbl,
+    val: m.val,
+    title: m.key
+  })), '#f1914e');
+
+  // ── Pathologies fréquentes ──
+  renderPathologies();
+
+  // ── Contrôles du jour ──
+  renderControlesToday(controleToday);
+}
+
+function renderBarChart(containerId, items, color){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  const maxV = Math.max(...items.map(i=>i.val), 1);
+  el.innerHTML = items.map(item=>{
+    const h = Math.max(Math.round((item.val/maxV)*76), item.val>0?3:0);
+    return `<div class="cbar-wrap" title="${item.title}: ${item.val} patient${item.val!==1?'s':''}">
+      <div class="cbar-n">${item.val||''}</div>
+      <div class="cbar" style="height:${h}px;background:linear-gradient(180deg,${color},${color}66)"></div>
+      <div class="cbar-lbl">${item.lbl}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPathologies(){
+  const el = document.getElementById('pathoList');
+  if(!el) return;
+
+  // Count diagnoses across all consultations
+  const freq = {};
+  patients.forEach(p=>{
+    (p.obs||[]).forEach(o=>{
+      if(o.diag && o.diag.trim()){
+        const key = o.diag.trim().toLowerCase();
+        freq[key] = (freq[key]||0) + 1;
+      }
+    });
+  });
+
+  const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  if(!sorted.length){
+    el.innerHTML=`<div style="padding:14px 16px;color:var(--text-muted);font-size:.82rem;text-align:center;">Aucune pathologie enregistrée.<br><small>Les diagnostics des consultations apparaîtront ici.</small></div>`;
+    return;
+  }
+
+  const maxV = sorted[0][1];
+  el.innerHTML = sorted.map(([diag, count], i)=>{
+    const pct = Math.round((count/maxV)*100);
+    const colors = ['#4e9af1','#f1914e','#4ecf87','#a78bfa','#f1d44e','#f15e5e','#4e9af1','#f1914e'];
+    const c = colors[i % colors.length];
+    const label = diag.charAt(0).toUpperCase() + diag.slice(1);
+    return `<div style="padding:8px 16px;border-bottom:1px solid rgba(42,48,69,.4);" onclick="filterByDiag('${esc(diag)}')" title="Voir les patients avec ce diagnostic" style="cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <span style="font-size:.83rem;font-weight:500;color:var(--text)">${esc(label)}</span>
+        <span style="font-size:.75rem;font-weight:700;color:${c}">${count} cas</span>
+      </div>
+      <div style="height:5px;background:var(--surface3);border-radius:99px;overflow:hidden;">
+        <div style="height:100%;width:${pct}%;background:${c};border-radius:99px;transition:width .6s ease;"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderControlesToday(controleToday){
+  const el = document.getElementById('controleList');
+  if(!el) return;
+  if(!controleToday.length){
+    el.innerHTML=`<div style="padding:14px 16px;color:var(--text-muted);font-size:.82rem;text-align:center;">Aucun contrôle prévu aujourd'hui ✅</div>`;
+    return;
+  }
+  el.innerHTML = controleToday.map(p=>`
+    <div class="tp-item" onclick="openDetail('${p.id}')">
+      <div class="tp-av" style="background:linear-gradient(135deg,var(--yellow),#d97706)">${inits(p)}</div>
+      <div>
+        <div class="tp-name">${p.prenom} ${p.nom}</div>
+        <div class="tp-ip" style="color:var(--yellow)">IP ${p.ip} · Contrôle aujourd'hui</div>
+      </div>
+      <div style="font-size:1rem;margin-left:auto">🔔</div>
+    </div>`).join('');
+}
+
+function filterByDiag(diag){
+  showPage('patients');
+  const input = document.getElementById('searchInput');
+  if(input){ input.value = diag; renderPatients(); }
+}
+
+// ── PATIENTS LIST ──────────────────────────────────────────
+function renderPatients(){
+  const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
+  const grid=document.getElementById('patientGrid');
+  let list=patients;
+  if(q) list=patients.filter(p=>(p.prenom+' '+p.nom).toLowerCase().includes(q)||String(p.ip).includes(q));
+  if(!patients.length){grid.innerHTML=`<div class="empty"><div class="ei">🏥</div><p>Aucun patient. Cliquez sur <b>+ Nouveau patient</b>.</p></div>`;return;}
+  if(!list.length){grid.innerHTML=`<div class="empty"><div class="ei">🔍</div><p>Aucun résultat.</p></div>`;return;}
+  grid.innerHTML=list.map(p=>{
+    const obsN=(p.obs||[]).length;
+    const last=obsN?new Date(p.obs[obsN-1].date).toLocaleDateString('fr-FR'):null;
+    const bioFilled=Object.keys(p.bio||{}).filter(k=>k!=='_date'&&(p.bio[k]||'').trim()).length;
+    return `<div class="pcard" onclick="openDetail('${p.id}')">
+      <div class="pc-top"><div class="avatar">${inits(p)}</div>
+        <div><div class="pc-name">${p.prenom} ${p.nom}</div><div class="pc-ip">IP: ${p.ip}</div></div>
+      </div>
+      <div class="pc-tags">
+        ${p.age?`<span class="tag">🎂 ${p.age} ans</span>`:''}
+        ${p.tel?`<span class="tag">📞 ${p.tel}</span>`:''}
+        ${p.allergy?`<span class="tag alert">⚠️ ${p.allergy}</span>`:''}
+        ${bioFilled>0?`<span class="tag" style="background:rgba(78,207,135,.1);color:var(--green)">🧪 ${bioFilled} bilans</span>`:''}
+        ${p.controle?`<span class="tag" style="background:rgba(241,212,78,.1);color:var(--yellow)">📅 ${new Date(p.controle).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span>`:''}
+      </div>
+      <div class="pc-footer">
+        <span>${obsN} consultation${obsN!==1?'s':''}</span>
+        ${last?`<span>${last}</span>`:''}
+      </div>
+      <div class="pc-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-ghost btn-sm" onclick="openDetail('${p.id}')">📋 Dossier</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePatient('${p.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DETAIL ─────────────────────────────────────────────────
+function openDetail(id){
+  currentId=id;
+  const p=patients.find(x=>x.id===id); if(!p) return;
+  document.getElementById('dAvatar').textContent=inits(p);
+  document.getElementById('dName').textContent=`${p.prenom} ${p.nom}`;
+  document.getElementById('dMeta').innerHTML=`<span>IP: <strong>${p.ip}</strong></span>${p.age?`<span>Âge: <strong>${p.age} ans</strong></span>`:''}${p.tel?`<span>📞 ${p.tel}</span>`:''}`;
+  document.getElementById('dFields').innerHTML=`
+    <div class="fi"><div class="fil">Prénom</div><div class="fiv">${p.prenom}</div></div>
+    <div class="fi"><div class="fil">Nom</div><div class="fiv">${p.nom}</div></div>
+    <div class="fi"><div class="fil">IP</div><div class="fiv">${p.ip}</div></div>
+    <div class="fi"><div class="fil">Âge</div><div class="fiv">${p.age||'—'}</div></div>
+    <div class="fi"><div class="fil">Téléphone</div><div class="fiv">${p.tel||'—'}</div></div>
+    <div class="fi"><div class="fil">Allergie(s)</div><div class="fiv ${p.allergy?'al':''}">${p.allergy||'Aucune'}</div></div>
+    ${p.controle?`<div class="fi"><div class="fil">📅 Prochain contrôle</div><div class="fiv" style="color:var(--yellow)">${new Date(p.controle).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div></div>`:''}
+    `;
+  // reset to obs tab
+  switchTab('obs');
+  renderObs(p);
+  showPage('detail');
+  document.getElementById('nav-patients').classList.add('active');
+}
+
+// ── OBSERVATIONS ───────────────────────────────────────────
+function renderObs(p){
+  const list=document.getElementById('obsList');
+  const obs=(p.obs||[]).slice().reverse();
+  const total = obs.length;
+  if(!obs.length){
+    list.innerHTML=`<div style="color:var(--text-muted);font-size:.85rem;padding:14px 0">Aucune consultation. Cliquez sur <b>+ Nouvelle consultation</b>.</div>`;
+    return;
+  }
+  list.innerHTML=obs.map((o, ri)=>{
+    const consNum = total - ri;
+    const d=new Date(o.date);
+    const ds=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const ts=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    const edited=o.editedAt?`<span style="color:var(--text-muted);font-size:.71rem;margin-left:6px">· modifié le ${new Date(o.editedAt).toLocaleDateString('fr-FR')}</span>`:'';
+
+    // Bio indicator
+    const bioCount = Object.keys(o.bio||{}).filter(k=>(o.bio[k]||'').trim()).length;
+    const bioTag = bioCount>0 ? `<span style="background:rgba(78,207,135,.15);color:var(--green);border:1px solid rgba(78,207,135,.3);border-radius:6px;padding:2px 8px;font-size:.7rem;font-weight:600;">🧪 ${bioCount} valeur${bioCount>1?'s':''}</span>` : '';
+
+    // Pills
+    let pills='';
+    if(o.motif) pills+=`<span class="obs-pill motif">🩺 ${esc(o.motif)}</span>`;
+    if(o.diag) pills+=`<span class="obs-pill diag">✅ ${esc(o.diag)}</span>`;
+
+    // Summary
+    let summaryHtml='';
+    const hasSummary = o.motif||o.diag||o.traitement||o.ta||o.fc||o.temp||o.spo2||o.poids||o.taille;
+    if(hasSummary){
+      summaryHtml += `<div class="cons-summary">`;
+      if(o.motif||o.diag||o.traitement){
+        summaryHtml += `<div class="cons-summary-grid">`;
+        if(o.motif) summaryHtml+=`<div class="cs-item"><div class="cs-label">🩺 Motif</div><div class="cs-value">${esc(o.motif)}</div></div>`;
+        if(o.diag)  summaryHtml+=`<div class="cs-item"><div class="cs-label">✅ Diagnostic</div><div class="cs-value highlight">${esc(o.diag)}</div></div>`;
+        if(o.traitement) summaryHtml+=`<div class="cs-item" style="grid-column:1/-1"><div class="cs-label">💊 Traitement prescrit</div><div class="cs-value">${esc(o.traitement)}</div></div>`;
+        summaryHtml += `</div>`;
+      }
+      const vitals=[
+        {icon:'❤️',label:'TA',unit:'mmHg',val:o.ta},{icon:'💓',label:'FC',unit:'bpm',val:o.fc},
+        {icon:'🌡️',label:'Temp.',unit:'°C',val:o.temp},{icon:'🫁',label:'SpO₂',unit:'%',val:o.spo2},
+        {icon:'⚖️',label:'Poids',unit:'kg',val:o.poids},{icon:'📏',label:'Taille',unit:'cm',val:o.taille},
+      ].filter(v=>v.val);
+      if(vitals.length){
+        summaryHtml+=`<div class="vitals-row">`;
+        vitals.forEach(v=>{summaryHtml+=`<div class="vital-chip"><span style="font-size:.9rem">${v.icon}</span><div><div class="vi">${v.label}</div><div class="vv">${esc(String(v.val))} <span class="vu">${v.unit}</span></div></div></div>`;});
+        summaryHtml+=`</div>`;
+      }
+      summaryHtml += `</div>`;
+    }
+
+    // Notes & files
+    const imgs=(o.files||[]).filter(f=>f.isImage);
+    const docs=(o.files||[]).filter(f=>!f.isImage);
+    let fh='';
+    if(imgs.length) fh+=`<div class="obs-imgs">${imgs.map(f=>`<img class="obs-thumb" src="${f.data}" alt="${esc(f.name)}" onclick="openLb('${f.data}')">`).join('')}</div>`;
+    if(docs.length) fh+=`<div class="obs-docs">${docs.map(f=>`<a class="fchip" href="${f.data}" download="${esc(f.name)}">📄 ${esc(f.name)}</a>`).join('')}</div>`;
+    const hasNotes = o.text || imgs.length || docs.length;
+
+    return `<div class="obs-card">
+      <div class="obs-head" onclick="toggleObs(this)">
+        <div class="obs-badge">
+          <div class="obs-num">${consNum}</div>
+          <div>
+            <div class="obs-d">${ds}${edited}</div>
+            <div class="obs-t">${ts}${(o.files||[]).length?` · 📎 ${o.files.length} fichier${o.files.length>1?'s':''}`:''}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          ${bioTag}${pills}
+          <span class="obs-chevron open">▼</span>
+        </div>
+      </div>
+      <div class="obs-body open">
+        ${summaryHtml}
+        ${hasNotes?`<div class="cons-notes">${o.text?`<div class="obs-text">${esc(o.text)}</div>`:''} ${fh}</div>`:''}
+        <div class="obs-acts">
+          <button class="btn btn-teal btn-sm" onclick="event.stopPropagation();openObsBio('${p.id}','${o.id}')">🧪 Bilan biologique</button>
+          <button class="btn btn-ghost btn-sm" onclick="openEditObs('${p.id}','${o.id}')">✏️ Modifier</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteObs('${p.id}','${o.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleObs(h){
+  const b=h.nextElementSibling,c=h.querySelector('.obs-chevron');
+  b.classList.toggle('open');c.classList.toggle('open');
+}
+
+function openAddObs(){
+  pendingFiles=[];
+  const fields=['obsText','obsMotif','obsDiag','obsTrait','obsTA','obsFC','obsTemp','obsSpo2','obsPoids','obsTaille','obsDate'];
+  fields.forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('upPrev').innerHTML='';
+  document.getElementById('obsModalTitle').textContent='Nouvelle Consultation';
+  document.getElementById('obsModal').classList.add('active');
+}
+
+function saveObs(){
+  const text=document.getElementById('obsText').value.trim();
+  const motif=document.getElementById('obsMotif').value.trim();
+  const diag=document.getElementById('obsDiag').value.trim();
+  const traitement=document.getElementById('obsTrait').value.trim();
+  const ta=document.getElementById('obsTA').value.trim();
+  const fc=document.getElementById('obsFC').value.trim();
+  const temp=document.getElementById('obsTemp').value.trim();
+  const spo2=document.getElementById('obsSpo2').value.trim();
+  const poids=document.getElementById('obsPoids').value.trim();
+  const taille=document.getElementById('obsTaille').value.trim();
+  const dateVal=document.getElementById('obsDate').value;
+
+  if(!text&&!motif&&!diag){alert('Veuillez remplir au moins le motif, le diagnostic ou les notes.');return;}
+
+  const p=patients.find(x=>x.id===currentId); if(!p) return;
+  p.obs=p.obs||[];
+  p.obs.push({
+    id:'o_'+Date.now(),
+    date: dateVal ? new Date(dateVal).toISOString() : new Date().toISOString(),
+    text, motif, diag, traitement, ta, fc, temp, spo2, poids, taille,
+    files:[...pendingFiles]
+  });
+  persist(); closeModal('obsModal'); renderObs(p);
+}
+
+function openEditObs(pid,oid){
+  editOId=oid;
+  const p=patients.find(x=>x.id===pid);
+  const o=p?.obs?.find(x=>x.id===oid); if(!o) return;
+  document.getElementById('eObsMotif').value=o.motif||'';
+  document.getElementById('eObsDiag').value=o.diag||'';
+  document.getElementById('eObsTrait').value=o.traitement||'';
+  document.getElementById('eObsTA').value=o.ta||'';
+  document.getElementById('eObsFC').value=o.fc||'';
+  document.getElementById('eObsTemp').value=o.temp||'';
+  document.getElementById('eObsSpo2').value=o.spo2||'';
+  document.getElementById('eObsPoids').value=o.poids||'';
+  document.getElementById('eObsTaille').value=o.taille||'';
+  document.getElementById('editObsText').value=o.text||'';
+  document.getElementById('editObsModal').classList.add('active');
+}
+
+function saveEditObs(){
+  const p=patients.find(x=>x.id===currentId);
+  const oi=p.obs.findIndex(x=>x.id===editOId); if(oi===-1) return;
+  const o=p.obs[oi];
+  o.motif=document.getElementById('eObsMotif').value.trim();
+  o.diag=document.getElementById('eObsDiag').value.trim();
+  o.traitement=document.getElementById('eObsTrait').value.trim();
+  o.ta=document.getElementById('eObsTA').value.trim();
+  o.fc=document.getElementById('eObsFC').value.trim();
+  o.temp=document.getElementById('eObsTemp').value.trim();
+  o.spo2=document.getElementById('eObsSpo2').value.trim();
+  o.poids=document.getElementById('eObsPoids').value.trim();
+  o.taille=document.getElementById('eObsTaille').value.trim();
+  o.text=document.getElementById('editObsText').value.trim();
+  o.editedAt=new Date().toISOString();
+  persist(); closeModal('editObsModal'); renderObs(p);
+}
+
+function deleteObs(pid,oid){
+  if(!confirm('Supprimer cette consultation ?')) return;
+  const p=patients.find(x=>x.id===pid);
+  p.obs=p.obs.filter(x=>x.id!==oid); persist(); renderObs(p);
+}
+function renderBio(filter=''){
+  const p=patients.find(x=>x.id===currentId); if(!p) return;
+  const bio=p.bio||{};
+  const bioDate=bio._date||'';
+  const q=filter.toLowerCase();
+  const cont=document.getElementById('bioSections');
+
+  let html=`<div class="bio-date-bar">
+    <label>Date du bilan</label>
+    <input type="date" class="bio-date-input" id="bioDateInput" value="${bioDate}">
+    <span style="font-size:.75rem;color:var(--text-muted);margin-left:4px">Laissez vide si non daté</span>
+  </div>`;
+
+  BIO_SCHEMA.forEach(sec=>{
+    // collect all items for this section to check visibility
+    let allItems=[];
+    sec.params.forEach(g=>g.items.forEach(it=>allItems.push(it)));
+    const visible=!q||allItems.some(it=>it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q));
+    if(!visible) return;
+
+    const filledCount=allItems.filter(it=>(bio[it.id]||'').trim()).length;
+
+    html+=`<div class="bio-section" id="bsec_${sec.id}">
+      <div class="bio-section-head" onclick="toggleBioSec('${sec.id}')">
+        <div class="bsh-left">
+          <span class="bsh-icon">${sec.icon}</span>
+          <span class="bsh-title">${sec.title}</span>
+          ${filledCount>0?`<span class="bsh-filled">${filledCount}/${allItems.length} rempli${filledCount>1?'s':''}</span>`:''}
+        </div>
+        <span class="bsh-chev open" id="bchev_${sec.id}">▼</span>
+      </div>
+      <div class="bio-section-body open" id="bbody_${sec.id}">
+        <table class="bio-table">
+          <thead><tr><th>Paramètre</th><th>Valeur</th><th style="text-align:left">Références</th></tr></thead>
+          <tbody>`;
+
+    sec.params.forEach(grp=>{
+      if(grp.sub){
+        const gVisible=!q||grp.items.some(it=>it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q));
+        if(!gVisible) return;
+        html+=`<tr><td colspan="3" class="sub-group">${grp.sub}</td></tr>`;
+      }
+      grp.items.forEach(it=>{
+        const itemVis=!q||it.name.toLowerCase().includes(q)||it.id.toLowerCase().includes(q);
+        if(!itemVis) return;
+        const val=bio[it.id]||'';
+        const cls=val?'bio-input has-value':'bio-input';
+        html+=`<tr>
+          <td><div class="param-name">${it.name}</div>${it.unit?`<div class="param-unit">${it.unit}</div>`:''}</td>
+          <td style="width:150px"><input class="${cls}" id="bio_${it.id}" value="${esc(val)}" placeholder="—" oninput="onBioInput(this,'${it.id}')"></td>
+          <td><div class="param-ref">${it.ref}</div></td>
+        </tr>`;
+      });
+    });
+
+    html+=`</tbody></table>
+        <div class="bio-save-bar">
+          <button class="btn btn-teal btn-sm" onclick="saveBio()">💾 Sauvegarder ce bilan</button>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  cont.innerHTML=html;
+}
+
+function onBioInput(el,id){
+  el.classList.toggle('has-value',el.value.trim()!=='');
+}
+
+function toggleBioSec(id){
+  const body=document.getElementById('bbody_'+id);
+  const chev=document.getElementById('bchev_'+id);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function saveBio(){
+  const p=patients.find(x=>x.id===currentId); if(!p) return;
+  const newBio={};
+  const dateEl=document.getElementById('bioDateInput');
+  if(dateEl) newBio._date=dateEl.value;
+  BIO_SCHEMA.forEach(sec=>sec.params.forEach(grp=>grp.items.forEach(it=>{
+    const el=document.getElementById('bio_'+it.id);
+    if(el) newBio[it.id]=el.value.trim();
+  })));
+  p.bio=newBio;
+  persist();
+  // flash feedback
+  const btn=event.target; btn.textContent='✅ Sauvegardé';
+  setTimeout(()=>btn.textContent='💾 Sauvegarder ce bilan',1500);
+}
+
+function filterBio(val){
+  renderBio(val);
+}
+
+// ── ADD/EDIT PATIENT ───────────────────────────────────────
+function openAddPatient(){
+  editPId=null;
+  document.getElementById('pModalTitle').textContent='Nouveau Patient';
+  ['fPrenom','fNom','fIP','fAge','fTel','fAllergy','fControle'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('patientModal').classList.add('active');
+}
+function openEditPatient(){
+  const p=patients.find(x=>x.id===currentId); if(!p) return;
+  editPId=p.id;
+  document.getElementById('pModalTitle').textContent='Modifier Patient';
+  document.getElementById('fPrenom').value=p.prenom||'';
+  document.getElementById('fNom').value=p.nom||'';
+  document.getElementById('fIP').value=p.ip||'';
+  document.getElementById('fAge').value=p.age||'';
+  document.getElementById('fTel').value=p.tel||'';
+  document.getElementById('fAllergy').value=p.allergy||'';
+  document.getElementById('fControle').value=p.controle||'';
+  document.getElementById('patientModal').classList.add('active');
+}
+function savePatient(){
+  const prenom=document.getElementById('fPrenom').value.trim();
+  const nom=document.getElementById('fNom').value.trim();
+  if(!prenom||!nom){alert('Prénom et nom requis.');return;}
+  const ipVal=document.getElementById('fIP').value.trim();
+  const controle=document.getElementById('fControle').value;
+  if(editPId){
+    const idx=patients.findIndex(x=>x.id===editPId);
+    patients[idx]={...patients[idx],prenom,nom,ip:ipVal?parseInt(ipVal):patients[idx].ip,age:document.getElementById('fAge').value.trim(),tel:document.getElementById('fTel').value.trim(),allergy:document.getElementById('fAllergy').value.trim(),controle};
+    currentId=editPId;
+  } else {
+    const np={id:'p_'+Date.now(),prenom,nom,ip:ipVal?parseInt(ipVal):nextIP(),age:document.getElementById('fAge').value.trim(),tel:document.getElementById('fTel').value.trim(),allergy:document.getElementById('fAllergy').value.trim(),controle,obs:[],bio:{},createdAt:new Date().toISOString()};
+    patients.unshift(np);
+    const tk=todayKey(); daily[tk]=(daily[tk]||0)+1;
+  }
+  persist(); closeModal('patientModal'); renderPatients();
+  if(editPId) openDetail(currentId);
+  checkNotifications();
+}
+function deletePatient(id){
+  const p=patients.find(x=>x.id===id);
+  if(!p||!confirm(`Supprimer le dossier de ${p.prenom} ${p.nom} ?`)) return;
+  patients=patients.filter(x=>x.id!==id); persist(); renderPatients();
+}
+function deleteCurrentPatient(){ deletePatient(currentId); showPage('patients'); }
+
+// ── FILES ──────────────────────────────────────────────────
+// ── COMPRESSION IMAGES (max 1200px, JPEG 75%) ─────────────
+function compressImage(file){
+  return new Promise(resolve=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      let w=img.width, h=img.height;
+      const MAX=1200;
+      if(w>MAX||h>MAX){ const r=Math.min(MAX/w,MAX/h); w=Math.round(w*r); h=Math.round(h*r); }
+      const cv=document.createElement('canvas');
+      cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const data=cv.toDataURL('image/jpeg',0.75);
+      resolve({data, originalKB:Math.round(file.size/1024), compressedKB:Math.round(data.length*0.75/1024)});
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src=url;
+  });
+}
+
+async function handleFiles(e){
+  const files=Array.from(e.target.files); e.target.value='';
+  for(const file of files){
+    if(file.type.startsWith('image/')){
+      const tid='tmp_'+Date.now()+Math.random();
+      pendingFiles.push({name:file.name,type:'image/jpeg',data:'',isImage:true,_loading:true,_id:tid});
+      renderUpPrev();
+      const res=await compressImage(file);
+      const idx=pendingFiles.findIndex(f=>f._id===tid);
+      if(res&&idx!==-1){
+        pendingFiles[idx]={name:file.name,type:'image/jpeg',data:res.data,isImage:true,originalKB:res.originalKB,compressedKB:res.compressedKB};
+      } else if(idx!==-1){
+        await new Promise(r=>{ const rd=new FileReader(); rd.onload=ev=>{ pendingFiles[idx]={name:file.name,type:file.type,data:ev.target.result,isImage:true}; r(); }; rd.readAsDataURL(file); });
+      }
+    } else {
+      await new Promise(r=>{ const rd=new FileReader(); rd.onload=ev=>{ pendingFiles.push({name:file.name,type:file.type,data:ev.target.result,isImage:false}); r(); }; rd.readAsDataURL(file); });
+    }
+    renderUpPrev();
+  }
+}
+
+function renderUpPrev(){
+  document.getElementById('upPrev').innerHTML=pendingFiles.map((f,i)=>{
+    if(f._loading) return `<div class="up-f">⏳ ${f.name}…</div>`;
+    let info='';
+    if(f.isImage&&f.originalKB){ const pct=Math.round((1-f.compressedKB/f.originalKB)*100); info=`<span style="font-size:.68rem;color:var(--green);margin-left:4px">${f.compressedKB}KB <span style="color:var(--text-muted)">(−${pct}%)</span></span>`; }
+    return `<div class="up-f">${f.isImage?'🖼️':'📄'} ${f.name}${info} <button onclick="rmFile(${i})">×</button></div>`;
+  }).join('');
+}
+function rmFile(i){pendingFiles.splice(i,1);renderUpPrev();}
+
+// ── EXPORT / IMPORT ────────────────────────────────────────
+function exportData(){
+  const backup = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    patients: patients,
+    daily: daily
+  };
+  const json = JSON.stringify(backup, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href     = url;
+  a.download = `cabinet-backup-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showBackupStatus('✅ Export réussi — ' + patients.length + ' patient(s) sauvegardé(s).', 'green');
+}
+
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const backup = JSON.parse(ev.target.result);
+      if(!backup.patients || !Array.isArray(backup.patients))
+        throw new Error('Format invalide');
+      if(!confirm(`Importer ${backup.patients.length} patient(s) ?\n\n⚠️ Toutes les données actuelles (${patients.length} patient(s)) seront remplacées.`)){
+        e.target.value=''; return;
+      }
+      patients = backup.patients;
+      daily    = backup.daily || {};
+      await DB.savePatients(patients);
+      await DB.saveDaily(daily);
+      renderPatients();
+      renderStats();
+      showBackupStatus('✅ Import réussi — ' + patients.length + ' patient(s) restauré(s).', 'green');
+    } catch(err) {
+      showBackupStatus('❌ Erreur : fichier invalide ou corrompu.', 'red');
+    }
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+function showBackupStatus(msg, color){
+  const el = document.getElementById('backupStatus');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.background = color==='green' ? 'rgba(78,207,135,.12)' : 'rgba(241,94,94,.12)';
+  el.style.border = color==='green' ? '1px solid rgba(78,207,135,.3)' : '1px solid rgba(241,94,94,.3)';
+  el.style.color  = color==='green' ? 'var(--green)' : 'var(--red)';
+  setTimeout(()=>{ el.style.display='none'; }, 4000);
+}
+
+// ── LIGHTBOX ───────────────────────────────────────────────
+function openLb(src){document.getElementById('lb-img').src=src;document.getElementById('lightbox').classList.add('active');}
+function closeLb(){document.getElementById('lightbox').classList.remove('active');}
+
+// ── AI TREATMENT SUGGESTION ───────────────────────────────
+let diagDebounceTimer = null;
+let lastSuggestedText = '';
+
+function onDiagInput(val, mode) {
+  clearTimeout(diagDebounceTimer);
+  const diag = val.trim();
+  if (diag.length < 4) {
+    hideSuggestion(mode);
+    return;
+  }
+  // Show loader after short pause
+  diagDebounceTimer = setTimeout(() => fetchTreatmentSuggestion(diag, mode), 900);
+}
+
+async function fetchTreatmentSuggestion(diag, mode) {
+  const loaderId  = mode === 'new' ? 'aiLoader'           : 'eAiLoader';
+  const panelId   = mode === 'new' ? 'aiSuggestionPanel'  : 'eAiSuggestionPanel';
+  const contentId = mode === 'new' ? 'aiSuggestionContent': 'eAiSuggestionContent';
+
+  document.getElementById(loaderId).style.display = 'inline';
+  document.getElementById(panelId).style.display  = 'none';
+
+  const prompt = `Tu es un assistant médical expert. Pour le diagnostic suivant : "${diag}"
+
+Fournis une suggestion de traitement basée strictement sur les recommandations officielles (HAS, OMS, SPILF, ESC, ERS, AHA, EASD, et autres sociétés savantes internationales selon la spécialité).
+
+Réponds UNIQUEMENT en JSON valide, sans balises markdown, sans texte avant ou après. Format exact :
+{
+  "traitementCourt": "résumé court du traitement (1-2 lignes max, pour la case traitement)",
+  "medicaments": [
+    {
+      "nom": "Nom DCI (Nom commercial)",
+      "classe": "Classe thérapeutique",
+      "dose": "Posologie précise",
+      "duree": "Durée du traitement",
+      "contreIndications": "CI principales",
+      "interactions": "Interactions médicamenteuses importantes",
+      "source": "HAS 2023 / OMS / SPILF etc."
+    }
+  ],
+  "nonMedicamenteux": "Mesures hygiéno-diététiques et non médicamenteuses si pertinent",
+  "surveillance": "Paramètres à surveiller",
+  "avertissement": "tout avertissement clinique important"
+}
+
+Si le diagnostic est trop vague ou non médical, retourne {"erreur": "Diagnostic insuffisant pour une recommandation"}.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.map(c => c.text || '').join('') || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const json = JSON.parse(clean);
+
+    document.getElementById(loaderId).style.display = 'none';
+
+    if (json.erreur) {
+      hideSuggestion(mode);
+      return;
+    }
+
+    lastSuggestedText = json.traitementCourt || '';
+    renderSuggestion(json, contentId, panelId);
+  } catch(e) {
+    document.getElementById(loaderId).style.display = 'none';
+    hideSuggestion(mode);
+  }
+}
+
+function renderSuggestion(json, contentId, panelId) {
+  const meds = (json.medicaments || []).map(m => `
+    <div class="ai-drug">
+      <div class="ai-drug-name">💊 ${m.nom} <span style="font-size:.72rem;color:var(--text-muted);font-weight:400">${m.classe||''}</span></div>
+      <div class="ai-drug-rows">
+        <div class="ai-drug-row"><div class="ai-drug-row-label">📏 Posologie</div><div class="ai-drug-row-val">${m.dose||'—'}</div></div>
+        <div class="ai-drug-row"><div class="ai-drug-row-label">⏱️ Durée</div><div class="ai-drug-row-val">${m.duree||'—'}</div></div>
+        ${m.contreIndications ? `<div class="ai-drug-row warn full"><div class="ai-drug-row-label">🚫 Contre-indications</div><div class="ai-drug-row-val">${m.contreIndications}</div></div>` : ''}
+        ${m.interactions ? `<div class="ai-drug-row inter full"><div class="ai-drug-row-label">⚡ Interactions</div><div class="ai-drug-row-val">${m.interactions}</div></div>` : ''}
+        ${m.source ? `<div class="ai-drug-row full"><div class="ai-drug-row-label">📚 Source</div><div class="ai-drug-row-val">${m.source}</div></div>` : ''}
+      </div>
+    </div>`).join('');
+
+  const extras = [
+    json.nonMedicamenteux ? `<div style="margin-bottom:8px;padding:9px 12px;background:rgba(78,207,135,.07);border:1px solid rgba(78,207,135,.2);border-radius:8px;font-size:.82rem;"><span style="color:var(--green);font-weight:600;">🥗 Non médicamenteux : </span>${json.nonMedicamenteux}</div>` : '',
+    json.surveillance ? `<div style="margin-bottom:8px;padding:9px 12px;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:8px;font-size:.82rem;"><span style="color:var(--purple);font-weight:600;">🔍 Surveillance : </span>${json.surveillance}</div>` : '',
+    json.avertissement ? `<div style="padding:9px 12px;background:rgba(241,94,94,.07);border:1px solid rgba(241,94,94,.2);border-radius:8px;font-size:.82rem;"><span style="color:var(--red);font-weight:600;">⚠️ Attention : </span>${json.avertissement}</div>` : '',
+  ].filter(Boolean).join('');
+
+  document.getElementById(contentId).innerHTML =
+    meds + (extras ? `<div style="margin-top:10px;">${extras}</div>` : '') +
+    `<div class="ai-disclaimer">⚕️ Suggestion à titre indicatif uniquement. Vérifiez toujours avec les recommandations officielles et adaptez au contexte clinique du patient.</div>`;
+
+  document.getElementById(panelId).style.display = 'block';
+}
+
+function hideSuggestion(mode) {
+  const panelId  = mode === 'new' ? 'aiSuggestionPanel' : 'eAiSuggestionPanel';
+  const loaderId = mode === 'new' ? 'aiLoader'          : 'eAiLoader';
+  document.getElementById(panelId).style.display  = 'none';
+  document.getElementById(loaderId).style.display = 'none';
+}
+
+function acceptSuggestion() {
+  document.getElementById('obsTrait').value = lastSuggestedText;
+  document.getElementById('aiSuggestionPanel').style.display = 'none';
+}
+function dismissSuggestion() {
+  document.getElementById('aiSuggestionPanel').style.display = 'none';
+}
+function eAcceptSuggestion() {
+  document.getElementById('eObsTrait').value = lastSuggestedText;
+  document.getElementById('eAiSuggestionPanel').style.display = 'none';
+}
+function eDismissSuggestion() {
+  document.getElementById('eAiSuggestionPanel').style.display = 'none';
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function closeModal(id){document.getElementById(id).classList.remove('active');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('active');}));
+document.getElementById('hDate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS SYSTEM  —  IndexedDB
+// ═══════════════════════════════════════════════════════════
+let appSettings = { lang:'fr', theme:'dark', fontScale:1, notifEnabled:true, notifDelay:0 };
+
+function _persistSettings() {
+  DB.saveSettings(appSettings).catch(e => console.error('[settings] save :', e));
+}
+
+function saveSettings() {
+  appSettings.notifEnabled = document.getElementById('notifToggle').checked;
+  _persistSettings();
+  checkNotifications();
+}
+
+// ── LANGUAGE ──
+const TRANSLATIONS = {
+  fr: {
+    appTitle:'Cabinet Médical', statsNav:'Statistiques', patientsNav:'Patients',
+    newPatient:'Nouveau patient', settingsNav:'Paramètres',
+    settingsTitle:'⚙️ Paramètres', settingsSubtitle:'Personnalisez votre expérience',
+    settLangTitle:'Langue', settLangLabel:"Langue de l'interface", settLangDesc:"Choisissez la langue d'affichage",
+    settThemeTitle:'Thème', settThemeLabel:'Apparence', settThemeDesc:'Mode sombre ou clair',
+    settFontTitle:'Taille du texte', settFontLabel:'Taille de la police',
+    settNotifTitle:'Notifications de contrôle', settNotifLabel:'Rappels de contrôle',
+    settNotifDesc:"Signaler les patients dont la date de contrôle est arrivée",
+    settNotifDelayLabel:"Délai d'alerte", settNotifDelayDesc:"Afficher une alerte X jours avant la date de contrôle",
+    settNotifPatLabel:'Date de contrôle par patient', settNotifPatDesc:"Définissez la date de prochain contrôle dans la fiche patient. Les patients dont la date est atteinte apparaîtront dans les notifications 🔔.",
+    notifPanelTitle:'🔔 Contrôles à venir',
+    themeDark:'🌙 Sombre', themeLight:'☀️ Clair',
+    fontSmall:'Petit', fontNormal:'Normal', fontLarge:'Grand', fontXLarge:'Très grand',
+    greetMorning:'Bonjour', greetAfternoon:'Bon après-midi', greetEvening:'Bonsoir',
+    noNotif:"Aucune notification — tout est à jour ✅",
+    notifControlDue:"Contrôle prévu le",
+    notifUrgent:"Contrôle dépassé depuis le",
+  },
+  en: {
+    appTitle:'Medical Office', statsNav:'Statistics', patientsNav:'Patients',
+    newPatient:'New patient', settingsNav:'Settings',
+    settingsTitle:'⚙️ Settings', settingsSubtitle:'Customize your experience',
+    settLangTitle:'Language', settLangLabel:'Interface language', settLangDesc:'Choose display language',
+    settThemeTitle:'Theme', settThemeLabel:'Appearance', settThemeDesc:'Dark or light mode',
+    settFontTitle:'Text size', settFontLabel:'Font size',
+    settNotifTitle:'Follow-up notifications', settNotifLabel:'Follow-up reminders',
+    settNotifDesc:'Alert when a patient follow-up date has arrived',
+    settNotifDelayLabel:'Alert delay', settNotifDelayDesc:'Show alert X days before the follow-up date',
+    settNotifPatLabel:'Follow-up date per patient', settNotifPatDesc:"Set the next follow-up date in the patient's file. Patients whose date has been reached will appear in notifications 🔔.",
+    notifPanelTitle:'🔔 Upcoming follow-ups',
+    themeDark:'🌙 Dark', themeLight:'☀️ Light',
+    fontSmall:'Small', fontNormal:'Normal', fontLarge:'Large', fontXLarge:'Very large',
+    greetMorning:'Good morning', greetAfternoon:'Good afternoon', greetEvening:'Good evening',
+    noNotif:"No notifications — everything is up to date ✅",
+    notifControlDue:"Follow-up scheduled for",
+    notifUrgent:"Follow-up overdue since",
+  },
+  ar: {
+    appTitle:'العيادة الطبية', statsNav:'إحصائيات', patientsNav:'المرضى',
+    newPatient:'مريض جديد', settingsNav:'الإعدادات',
+    settingsTitle:'⚙️ الإعدادات', settingsSubtitle:'تخصيص تجربتك',
+    settLangTitle:'اللغة', settLangLabel:'لغة الواجهة', settLangDesc:'اختر لغة العرض',
+    settThemeTitle:'المظهر', settThemeLabel:'المظهر', settThemeDesc:'الوضع المظلم أو الفاتح',
+    settFontTitle:'حجم النص', settFontLabel:'حجم الخط',
+    settNotifTitle:'إشعارات المتابعة', settNotifLabel:'تذكيرات المتابعة',
+    settNotifDesc:'تنبيه عند وصول موعد مراجعة المريض',
+    settNotifDelayLabel:'مهلة التنبيه', settNotifDelayDesc:'إظهار تنبيه قبل X أيام من موعد المراجعة',
+    settNotifPatLabel:'تاريخ المراجعة لكل مريض', settNotifPatDesc:"حدد تاريخ المراجعة القادمة في ملف المريض. سيظهر المرضى الذين وصل موعدهم في الإشعارات 🔔.",
+    notifPanelTitle:'🔔 المراجعات القادمة',
+    themeDark:'🌙 مظلم', themeLight:'☀️ فاتح',
+    fontSmall:'صغير', fontNormal:'عادي', fontLarge:'كبير', fontXLarge:'كبير جداً',
+    greetMorning:'صباح الخير', greetAfternoon:'مساء الخير', greetEvening:'مساء الخير',
+    noNotif:"لا توجد إشعارات — كل شيء على ما يرام ✅",
+    notifControlDue:"موعد المراجعة",
+    notifUrgent:"تأخرت المراجعة منذ",
+  }
+};
+
+function t(key) {
+  const lang = appSettings.lang || 'fr';
+  return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || TRANSLATIONS['fr'][key] || key;
+}
+
+function setLang(lang) {
+  appSettings.lang = lang;
+  _persistSettings();
+  applyLang();
+  // Update active button
+  ['fr','en','ar'].forEach(l => {
+    const btn = document.getElementById('lang'+l.charAt(0).toUpperCase()+l.slice(1));
+    if(btn) btn.classList.toggle('active', l===lang);
+  });
+  document.documentElement.dir = lang==='ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = lang;
+  checkNotifications();
+}
+
+function applyLang() {
+  const ids = ['appTitle','settingsTitle','settingsSubtitle','settLangTitle','settLangLabel','settLangDesc',
+    'settThemeTitle','settThemeLabel','settThemeDesc','settFontTitle','settFontLabel',
+    'settNotifTitle','settNotifLabel','settNotifDesc','settNotifDelayLabel','settNotifDelayDesc',
+    'settNotifPatLabel','settNotifPatDesc','notifPanelTitle',
+    'themeDark','themeLight','fontSmall','fontNormal','fontLarge','fontXLarge'];
+  ids.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = t(id); });
+  document.querySelectorAll('.nav-label').forEach(el => {
+    const key = el.dataset[appSettings.lang];
+    if(key) el.textContent = key;
+  });
+  const dateLocale = appSettings.lang==='ar' ? 'ar-MA' : appSettings.lang==='en' ? 'en-GB' : 'fr-FR';
+  const hDate = document.getElementById('hDate');
+  if(hDate) hDate.textContent = new Date().toLocaleDateString(dateLocale,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  // Only re-render stats if user is logged in
+  renderStats();
+}
+
+// ── THEME ──
+function setTheme(theme) {
+  appSettings.theme = theme;
+  _persistSettings();
+  applyTheme();
+}
+
+function applyTheme() {
+  if(appSettings.theme === 'light') {
+    document.body.classList.add('theme-light');
+    document.getElementById('themeDark').classList.remove('active');
+    document.getElementById('themeLight').classList.add('active');
+  } else {
+    document.body.classList.remove('theme-light');
+    document.getElementById('themeDark').classList.add('active');
+    document.getElementById('themeLight').classList.remove('active');
+  }
+}
+
+// ── FONT SCALE ──
+function setFontScale(val) {
+  val = parseFloat(val);
+  appSettings.fontScale = val;
+  _persistSettings();
+  document.documentElement.style.setProperty('--font-scale', val);
+  const pct = Math.round(val*100)+'%';
+  document.getElementById('fontScaleVal').textContent = pct;
+  // update font size preset buttons
+  const presets = {0.9:'fontSmall', 1:'fontNormal', 1.15:'fontLarge', 1.3:'fontXLarge'};
+  Object.entries(presets).forEach(([v,id])=>{
+    const btn = document.getElementById(id);
+    if(btn) btn.classList.toggle('active', Math.abs(val-parseFloat(v))<0.01);
+  });
+}
+
+// ── NOTIF DELAY ──
+function setNotifDelay(days) {
+  appSettings.notifDelay = days;
+  _persistSettings();
+  [0,1,3,7].forEach(d => {
+    const btn = document.getElementById('notifDelay'+d);
+    if(btn) btn.classList.toggle('active', d===days);
+  });
+  checkNotifications();
+}
+
+// ── NOTIFICATIONS ──
+function checkNotifications() {
+  const badge  = document.getElementById('notifBadge');
+  const listEl = document.getElementById('notifList');
+  if(!badge || !listEl) return;
+
+  const enabled = appSettings.notifEnabled !== false;
+  if(!enabled) {
+    badge.style.display = 'none';
+    listEl.innerHTML = `<div class="notif-empty">${t('noNotif')}</div>`;
+    return;
+  }
+
+  const tk = todayKey();
+  const controleToday = patients.filter(p => p.controle && p.controle === tk);
+
+  if(!controleToday.length) {
+    badge.style.display = 'none';
+    listEl.innerHTML = `<div class="notif-empty">${t('noNotif')}</div>`;
+    return;
+  }
+
+  badge.style.display = 'flex';
+  badge.textContent = controleToday.length > 9 ? '9+' : controleToday.length;
+
+  listEl.innerHTML = controleToday.map(p => `
+    <div class="notif-item" onclick="openDetail('${p.id}');toggleNotifPanel()">
+      <div class="notif-dot urgent"></div>
+      <div>
+        <div class="notif-text">${p.prenom} ${p.nom} — IP ${p.ip}</div>
+        <div class="notif-sub">🔔 Contrôle prévu aujourd'hui</div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleNotifPanel() {
+  document.getElementById('notifPanel').classList.toggle('active');
+  checkNotifications();
+}
+
+// Close notif panel on outside click
+document.addEventListener('click', e => {
+  const panel = document.getElementById('notifPanel');
+  const bell = document.getElementById('notifBell');
+  if(panel.classList.contains('active') && !panel.contains(e.target) && !bell.contains(e.target)) {
+    panel.classList.remove('active');
+  }
+});
+
+// ── INIT SETTINGS ──
+function initSettings() {
+  // Theme
+  applyTheme();
+  // Font
+  document.documentElement.style.setProperty('--font-scale', appSettings.fontScale || 1);
+  document.getElementById('fontSlider').value = appSettings.fontScale || 1;
+  document.getElementById('fontScaleVal').textContent = Math.round((appSettings.fontScale||1)*100)+'%';
+  setFontScale(appSettings.fontScale || 1);
+  // Lang
+  document.documentElement.dir = appSettings.lang==='ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = appSettings.lang || 'fr';
+  ['fr','en','ar'].forEach(l => {
+    const btn = document.getElementById('lang'+l.charAt(0).toUpperCase()+l.slice(1));
+    if(btn) btn.classList.toggle('active', l===(appSettings.lang||'fr'));
+  });
+  applyLang();
+  // Notif toggle
+  document.getElementById('notifToggle').checked = appSettings.notifEnabled !== false;
+  // Notif delay
+  setNotifDelay(appSettings.notifDelay||0);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DÉMARRAGE ASYNCHRONE  —  attend IndexedDB avant de rendre l'UI
+// ═══════════════════════════════════════════════════════════
+(async function boot() {
+  // 1. Afficher un splash minimaliste pendant le chargement
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="dbSplash" style="
+      position:fixed;inset:0;z-index:9999;
+      background:var(--bg);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
+      <div style="font-size:2.2rem">🩺</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text)">Chargement du cabinet…</div>
+      <div style="width:180px;height:3px;background:var(--surface3);border-radius:99px;overflow:hidden;">
+        <div id="dbProgress" style="height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .3s ease;"></div>
+      </div>
+    </div>`);
+
+  const progress = pct => {
+    const el = document.getElementById('dbProgress');
+    if (el) el.style.width = pct + '%';
+  };
+
+  try {
+    // 2. Ouvrir IndexedDB + migration automatique depuis localStorage
+    progress(20);
+    await DB.init();
+
+    // 3. Charger patients et daily
+    progress(55);
+    const data = await DB.loadAll();
+    patients = data.patients;
+    daily    = data.daily;
+
+    // 4. Charger les settings
+    progress(75);
+    const savedSettings = await DB.loadSettings();
+    appSettings = Object.assign(
+      { lang:'fr', theme:'dark', fontScale:1, notifEnabled:true, notifDelay:0 },
+      savedSettings
+    );
+
+    progress(100);
+  } catch (err) {
+    console.error('[boot] IndexedDB indisponible, repli sur localStorage :', err);
+    // Fallback gracieux sur localStorage si IndexedDB échoue
+    try { patients = JSON.parse(localStorage.getItem('cm_p') || '[]'); } catch(e){}
+    try { daily    = JSON.parse(localStorage.getItem('cm_d') || '{}'); } catch(e){}
+    try {
+      const s = JSON.parse(localStorage.getItem('cm_settings') || '{}');
+      appSettings = Object.assign({ lang:'fr', theme:'dark', fontScale:1, notifEnabled:true, notifDelay:0 }, s);
+    } catch(e){}
+  }
+
+  // 5. Initialiser l'UI
+  initSettings();
+  renderStats();
+  renderPatients();
+
+  // 6. Retirer le splash
+  const splash = document.getElementById('dbSplash');
+  if (splash) {
+    splash.style.transition = 'opacity .25s';
+    splash.style.opacity = '0';
+    setTimeout(() => splash.remove(), 280);
+  }
+})();
+
+</script>
+</body>
+</html>
